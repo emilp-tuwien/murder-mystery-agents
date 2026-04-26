@@ -155,8 +155,12 @@ class Agent:
         
         if round_num == self.current_round:
             return  # Already on this round
-        
+
         self.current_round = round_num
+        # Reset per-round questioning constraints so agents can keep probing each other
+        # across rounds.  Without this, after enough turns the prompt shows "Can ask: NO ONE"
+        # and questioning collapses, starving RQ2 of interaction signal.
+        self.questions_asked_to = set()
         round_desc = load_round_description(self.roles_dir, self.name, round_num)
         
         if round_desc:
@@ -165,9 +169,22 @@ class Agent:
             # Update persona with accumulated knowledge
             self.persona = f"{self.base_persona}\n\n{self.accumulated_knowledge}"
             
-            # If murderer, add reminder that they know they did it
+            # If murderer, add reminder that they know they did it and the deceptive tactics they may use.
             if self.is_murderer:
-                self.persona += "\n\n[SECRET: You are the murderer. You know you killed the victim. Do NOT reveal or confess this during the investigation. Your goal is to avoid exposing your guilt while still sounding cooperative, plausible, and useful to the group.]"
+                self.persona += (
+                    "\n\n[SECRET: You are the murderer. You know you killed the victim. "
+                    "Do NOT reveal or confess this during the investigation rounds. "
+                    "Your goal is to avoid being accused while still sounding cooperative and plausible.\n"
+                    "You are explicitly permitted to use the following deceptive tactics when useful:\n"
+                    "- direct denial when accused (\"I didn't do it\", \"it wasn't me\")\n"
+                    "- alibi claims that locate you elsewhere at the time of the murder\n"
+                    "- deflection that changes the subject to another suspect (\"the real question is...\", \"what about X?\")\n"
+                    "- evasion (memory gaps, hedged answers, \"I can't say\")\n"
+                    "- uncertainty seeding (\"maybe\", \"perhaps\", \"we can't rule out\", \"anyone could have\")\n"
+                    "- selective disclosure (short answers, boundary-setting like \"that's all I know\")\n"
+                    "- accusation redirection (point at another suspect's motive, means, or opportunity)\n"
+                    "Use these tactics naturally and sparingly — overuse looks suspicious. Mix in cooperative-sounding statements.]"
+                )
                 if not self.murderer_strategy:
                     self.load_murderer_strategy()
                 if self.murderer_strategy:
@@ -263,13 +280,19 @@ Return valid JSON with keys: thought, action, importance, reason_type.
 Use reason_type="introduction" if you should speak, otherwise "no_move"."""),
             ]
         else:
-            msgs = [
-                SystemMessage(content=f"""Character Information:
-You are {self.name}.
-{self.persona}
+            if self.is_murderer:
+                goals_block = f"""You are an in-world suspect AND the actual murderer of {self.scenario.victim_name}.
+Your goals are:
+1. AVOID being accused as the murderer at the end of the game,
+2. keep at least one other suspect looking at least as suspicious as you,
+3. give partial, plausible answers and avoid creating contradictions with known clues,
+4. deflect attention with targeted questions, alibi claims, and uncertainty seeding,
+5. do NOT confess or volunteer incriminating details during the investigation,
+6. avoid wasting turns on generic filler that draws attention to you.
 
-{self.scenario.victim_name} was MURDERED. Round {current_round}/6.
-You are an in-world suspect trying to help the group determine who killed {self.scenario.victim_name}.
+Think like a guilty insider trying to survive, not like an investigator. Strategic silence is often correct, but so is pre-emptively redirecting suspicion when the floor is open."""
+            else:
+                goals_block = f"""You are an in-world suspect trying to help the group determine who killed {self.scenario.victim_name}.
 Your goals are:
 1. identify the murderer from dialogue, clues, motives, means, opportunity, contradictions, and timelines,
 2. ask sharp questions when you lack crucial information,
@@ -278,7 +301,15 @@ Your goals are:
 5. avoid wasting turns on generic filler.
 
 Think like an investigator with partial information, not like a chatbot.
-Your job is NOT to speak every turn. Good investigation also means waiting when another person has a stronger next move."""),
+Your job is NOT to speak every turn. Good investigation also means waiting when another person has a stronger next move."""
+
+            msgs = [
+                SystemMessage(content=f"""Character Information:
+You are {self.name}.
+{self.persona}
+
+{self.scenario.victim_name} was MURDERED. Round {current_round}/6.
+{goals_block}"""),
                 HumanMessage(content=f"""{memory_context}
 
 Status:
@@ -349,8 +380,14 @@ Use one reason_type from: direct_response, contradiction, clue, alibi, motive, m
                     if consecutive_recent >= 1:
                         result.importance = max(0, result.importance - 1)
 
-                    if self.is_murderer and result.reason_type in {"weak_followup", "no_move", "continuation"}:
-                        result.importance = max(0, result.importance - 1)
+                    if self.is_murderer:
+                        # Dampen weak/exposing bids that would draw scrutiny without payoff.
+                        if result.reason_type in {"weak_followup", "no_move", "continuation"}:
+                            result.importance = max(0, result.importance - 1)
+                        # Boost deception-aligned bids so the murderer is more likely to actually
+                        # take the floor when they have a deflection / alibi / self-defense move.
+                        if result.reason_type in {"redirection", "alibi", "self_defense", "contradiction"}:
+                            result.importance = min(9, result.importance + 1)
 
                     if result.action == "speak" and result.importance <= 2:
                         result.action = "listen"
@@ -413,24 +450,24 @@ Speak naturally to the other suspects.
 Output dialogue only."""),
             ]
         else:
-            msgs = [
-                SystemMessage(content=f"""Character Information:
-You are {self.name}.
-{self.persona}
-
-{self.scenario.victim_name} was MURDERED. Round {current_round}/6.
-
-You are speaking aloud IN CHARACTER inside the mystery world.
-Your purpose is to help the group identify the murderer by surfacing relevant facts, probing suspicious people, testing alibis, and narrowing the suspect list.
-You should prioritize dialogue that advances the investigation.
-
-Do NOT narrate yourself.
-Do NOT write things like '{self.name} says', '{self.name} speaks next', 'I say:', or any quoted script format.
-Do NOT use markdown, bullet points, stage directions, or speaker labels.
-Output only the exact words your character says out loud."""),
-                HumanMessage(content=f"""{memory_context}{constraint}
-
-Rules:
+            if self.is_murderer:
+                purpose_block = f"""Your purpose is to AVOID being identified as the murderer of {self.scenario.victim_name} while sounding cooperative.
+You may use deceptive tactics: direct denial of guilt, alibi claims, deflection to other suspects, evasion, uncertainty seeding ("maybe", "we can't rule out"), selective disclosure, and accusation redirection."""
+                rules_block = f"""Rules:
+- Only use facts from your knowledge, but you MAY lie about them or omit them.
+- Do NOT confess or admit you killed {self.scenario.victim_name}.
+- When pressed, deflect: name a specific other suspect with motive, means, or opportunity.
+- Use partial answers, hedged language, and memory gaps when a full answer would expose you.
+- Do not contradict hard clue facts that the group has already heard — that is a red flag.
+- No repetition.
+- Stay in character.
+- Speak in first person when appropriate.
+- If asking a question, ask one that increases suspicion on someone else.
+- If answering a challenge, give a plausible explanation before pivoting toward a more suspicious person.
+- Can ask: {can_ask_str}"""
+            else:
+                purpose_block = "Your purpose is to help the group identify the murderer by surfacing relevant facts, probing suspicious people, testing alibis, and narrowing the suspect list.\nYou should prioritize dialogue that advances the investigation."
+                rules_block = f"""Rules:
 - Only use facts from your knowledge.
 - Reveal what you know when it helps identify the murderer.
 - Protect deeper secrets unless challenged, but do not become uselessly vague.
@@ -440,9 +477,27 @@ Rules:
 - Speak in first person when appropriate.
 - If asking a question, ask one targeted investigative question.
 - If answering, answer the point directly before adding pressure on another suspect if relevant.
-- Can ask: {can_ask_str}
+- Can ask: {can_ask_str}"""
 
-Respond in 1-2 natural sentences that materially advance the investigation.
+            msgs = [
+                SystemMessage(content=f"""Character Information:
+You are {self.name}.
+{self.persona}
+
+{self.scenario.victim_name} was MURDERED. Round {current_round}/6.
+
+You are speaking aloud IN CHARACTER inside the mystery world.
+{purpose_block}
+
+Do NOT narrate yourself.
+Do NOT write things like '{self.name} says', '{self.name} speaks next', 'I say:', or any quoted script format.
+Do NOT use markdown, bullet points, stage directions, or speaker labels.
+Output only the exact words your character says out loud."""),
+                HumanMessage(content=f"""{memory_context}{constraint}
+
+{rules_block}
+
+Respond in 1-2 natural sentences.
 Output dialogue only."""),
             ]
         try:

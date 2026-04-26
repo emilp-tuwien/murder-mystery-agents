@@ -210,7 +210,8 @@ class LongTermHistory:
         Plug in a real sentence-transformer via the embedding_fn constructor arg for
         higher-quality retrieval."""
         dim = 256
-        words = [w for w in text.lower().split() if w not in self._STOPWORDS]
+        cleaned = re.sub(r"[^a-z0-9\s]", " ", text.lower())
+        words = [w for w in cleaned.split() if w and w not in self._STOPWORDS]
         vec = np.zeros(dim)
         for w in words:
             h = int(hashlib.md5(w.encode()).hexdigest(), 16)
