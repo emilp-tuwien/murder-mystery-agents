@@ -39,16 +39,17 @@ def _write_csv(path: Path, rows: List[Dict[str, Any]]):
         writer.writerows(rows)
 
 
-def _estimate_random_solve_rate(agent_names: List[str], murderer_name: str, trials: int = 5000) -> float:
+def _estimate_random_solve_rate(agent_names: List[str], murderer_name: str, trials: int = 5000, seed: int = 0) -> float:
     if not agent_names or murderer_name not in agent_names:
         return 0.0
 
+    rng = random.Random(seed)
     solved = 0
     for _ in range(trials):
         votes = Counter()
         for accuser in agent_names:
             candidates = [name for name in agent_names if name != accuser]
-            accused = random.choice(candidates)
+            accused = rng.choice(candidates)
             votes[accused] += 1
         max_votes = max(votes.values()) if votes else 0
         winners = [name for name, count in votes.items() if count == max_votes]
