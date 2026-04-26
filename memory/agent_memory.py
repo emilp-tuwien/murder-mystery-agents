@@ -198,13 +198,23 @@ class LongTermHistory:
         self._fact_texts: set = set()
         self._embedding_fn = embedding_fn or self._default_embedding
     
+    _STOPWORDS = frozenset({
+        "a", "an", "the", "and", "or", "but", "in", "on", "at", "to", "for",
+        "of", "with", "by", "from", "is", "was", "are", "were", "be", "been",
+        "have", "has", "had", "do", "did", "not", "no", "it", "that", "this",
+        "i", "you", "he", "she", "we", "they", "my", "his", "her", "their",
+    })
+
     def _default_embedding(self, text: str) -> np.ndarray:
-        """Simple hash-based pseudo-embedding (replace with real embeddings in production)."""
-        words = text.lower().split()
-        vec = np.zeros(128)
+        """Random-projection bag-of-words embedding (256-dim, stopwords filtered).
+        Plug in a real sentence-transformer via the embedding_fn constructor arg for
+        higher-quality retrieval."""
+        dim = 256
+        words = [w for w in text.lower().split() if w not in self._STOPWORDS]
+        vec = np.zeros(dim)
         for w in words:
             h = int(hashlib.md5(w.encode()).hexdigest(), 16)
-            for i in range(128):
+            for i in range(dim):
                 vec[i] += ((h >> i) & 1) * 2 - 1
         norm = np.linalg.norm(vec)
         return vec / norm if norm > 0 else vec
@@ -513,9 +523,6 @@ class AgentMemory:
         
         return "\n\n".join(sections)
     
-    def format_all_for_prompt(self, query: str = "") -> str:
-        return self.build_prompt_context(query)
-    
     def get_suspect_ranking(self) -> str:
         suspects = self.knowledge_graph.get_ranked_suspects()
         if not suspects:
@@ -527,5 +534,3 @@ class AgentMemory:
         return "\n".join(lines)
 
 
-ShortTermMemory = ShortTermHistory
-LongTermMemorySimple = LongTermHistory
