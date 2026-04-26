@@ -453,7 +453,6 @@ Output dialogue only."""),
             response = response.replace('"', '').replace('"', '').replace('"', '')
             
             # Remove action descriptions in parentheses like (looks around) or (sighs nervously)
-            import re
             response = re.sub(r'\([^)]*\)', '', response).strip()
             # Also remove brackets
             response = re.sub(r'\[[^\]]*\]', '', response).strip()
