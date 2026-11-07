@@ -6,7 +6,7 @@
       llm_calls.jsonl     every LLM request: tokens, latency, content, reasoning
       transcript.md       human-readable transcript
 
-Usage:  .venv/bin/python -m mystery.run --config configs/smoke.yaml [--condition NAME] [--replicate 1]
+Usage:  .venv/bin/python -m mystery.run --config configs/smoke.yaml [--condition NAME] [--replicate 1] [--quiet]
 """
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Dict
 
 from mystery import prompts
+from mystery.console import Console
 from mystery.config import RunConfig, expand_experiment, load_experiment
 from mystery.events import EventLog, read_events
 from mystery.game import Game
@@ -90,8 +91,11 @@ def llm_totals(path: Path) -> Dict[str, Any]:
     return totals
 
 
-def run_game(cfg: RunConfig, transport=None) -> Path:
-    """Run one game. ``transport`` replaces the HTTP client (tests use a fake)."""
+def run_game(cfg: RunConfig, transport=None, console: bool = False) -> Path:
+    """Run one game. ``transport`` replaces the HTTP client (tests use a fake).
+
+    ``console=True`` prints the game live to stdout (turns, bids, clues, votes).
+    """
     run_dir = cfg.run_dir()
     run_dir.mkdir(parents=True, exist_ok=True)
     for stale in ("events.jsonl", "llm_calls.jsonl", "transcript.md"):
@@ -109,6 +113,10 @@ def run_game(cfg: RunConfig, transport=None) -> Path:
     _write_json(run_dir / "run_manifest.json", manifest)
     events = EventLog(run_dir / "events.jsonl", cfg.run_id)
     llm = LLMClient(cfg.llm, seed=cfg.run_seed, call_log_path=run_dir / "llm_calls.jsonl", transport=transport)
+    if console:
+        view = Console()
+        events.listeners.append(view.on_event)
+        llm.listeners.append(view.on_llm_call)
     game = Game(cfg, scenario, llm, events)
     events.emit("run_started", condition=cfg.condition_name, murderer_behavior_mode=cfg.murderer_behavior_mode,
                 murderer=scenario.murderer, suspects=scenario.names, max_rounds=game.max_rounds,
@@ -139,6 +147,7 @@ def main(argv=None) -> int:
     ap.add_argument("--config", required=True, help="experiment YAML")
     ap.add_argument("--condition", help="condition name (default: first)")
     ap.add_argument("--replicate", type=int, default=1)
+    ap.add_argument("--quiet", action="store_true", help="don't print the game live")
     args = ap.parse_args(argv)
     runs = expand_experiment(load_experiment(args.config))
     cond = args.condition or runs[0].condition_name
@@ -146,7 +155,7 @@ def main(argv=None) -> int:
     if not match:
         print(f"no run for condition={cond} replicate={args.replicate}", file=sys.stderr)
         return 2
-    run_dir = run_game(match[0])
+    run_dir = run_game(match[0], console=not args.quiet)
     status = json.loads((run_dir / "run_manifest.json").read_text())["status"]
     print(f"{run_dir}: {status}")
     return 0 if status == "completed" else 1

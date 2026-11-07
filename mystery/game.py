@@ -170,12 +170,12 @@ class Game:
         self.record.say(entry)
         regex_addressee = detect_direct_address(d.utterance, self.scenario.names, self.scenario.address_aliases,
                                                 exclude=d.agent)
-        self.events.emit("utterance", **entry.to_dict(), selection_rule=rule, forced=d.forced,
-                         addressed_to_regex=regex_addressee, fallback=d.failed)
         if bids is not None:
             self.events.emit("turn_decided", round=self.round, turn=self.turn, speaker=d.agent, selection_rule=rule,
                              effective=effective or {}, saturation=saturation or {},
                              decisions=[b.to_dict() for b in bids])
+        self.events.emit("utterance", **entry.to_dict(), selection_rule=rule, forced=d.forced,
+                         addressed_to_regex=regex_addressee, fallback=d.failed)
 
     def end_round(self) -> None:
         conversation = self.record.render_round(self.round)

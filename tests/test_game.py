@@ -104,3 +104,14 @@ def test_judge_failure_marks_errors_not_invalid_run(make_config):
     assert cfg_manifest["status"] == "completed"
     m = analyze_run(run_dir, transport=FakeTransport(fail_kinds=("Judgment",)))
     assert m["run_usable"] and not m["rq1_usable"] and m["rq1_judge_errors"] > 0
+
+
+def test_console_prints_the_game_live(make_config, capsys):
+    cfg = make_config(conversations_per_round=3, max_rounds=4)
+    run_game(cfg, transport=FakeTransport(seed=1), console=True)
+    out = capsys.readouterr().out
+    assert "ROUND 1/4" in out and "ROUND 4/4" in out
+    assert "CLUE #1" in out and "Bids:" in out and "▶" in out
+    assert "VOTES:" in out and "run completed" in out
+    # bids are shown before the utterance they decided
+    assert out.index("Bids:") < out.index("turn 8 ·")

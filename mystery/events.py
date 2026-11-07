@@ -12,7 +12,7 @@ import json
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterator, List
+from typing import Any, Callable, Dict, Iterator, List
 
 
 class EventLog:
@@ -21,6 +21,7 @@ class EventLog:
         self.run_id = run_id
         self._index = 0
         self._lock = threading.Lock()
+        self.listeners: List[Callable[[Dict[str, Any]], None]] = []  # e.g. the live console
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text("", encoding="utf-8")
 
@@ -36,6 +37,8 @@ class EventLog:
             self._index += 1
             with open(self.path, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+            for listener in self.listeners:
+                listener(record)
 
 
 def read_events(path: Path) -> List[Dict[str, Any]]:

@@ -118,4 +118,5 @@ mystery/text.py        utterance cleaning, address detection, disfluency count, 
 mystery/game.py        the steps above + event logging
 mystery/graph.py       LangGraph wiring
 mystery/run.py         run_game, manifest, transcript, CLI
+mystery/console.py     live terminal view (listens to events + LLM calls; never changes the game)
 ```
