@@ -47,7 +47,8 @@ The runner can be resumed: completed runs are skipped. It analyses each run as
 soon as the run finishes, and writes the experiment report at the end. Other entry points:
 
 ```bash
-.venv/bin/python -m mystery.run --config configs/smoke.yaml --condition active-deception   # one game
+.venv/bin/python -m mystery.run --config configs/smoke.yaml --condition active-deception   # one game, printed live
+# (add --quiet to only write files; the runner also prints live unless --quiet or --max-workers > 1)
 .venv/bin/python -m analysis.pipeline outputs/<exp>/runs/<run_id>                          # re-analyse a run
 .venv/bin/python -m analysis.report outputs/<exp>                                          # rebuild dataset + stats
 .venv/bin/python -m experiments.runner --config configs/pilot.yaml --analyze-only --skip-judge

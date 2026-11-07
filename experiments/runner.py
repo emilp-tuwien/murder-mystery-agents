@@ -34,12 +34,12 @@ def _interleave(runs: List[RunConfig]) -> List[RunConfig]:
     return sorted(runs, key=lambda r: (r.replicate, r.condition_name))
 
 
-def _run_one(cfg_json: str, judge: bool) -> tuple[str, str]:
+def _run_one(cfg_json: str, judge: bool, console: bool = False) -> tuple[str, str]:
     from analysis.pipeline import analyze_run
     from mystery.run import run_game
 
     cfg = RunConfig.model_validate_json(cfg_json)
-    run_dir = run_game(cfg)
+    run_dir = run_game(cfg, console=console)
     status = json.loads((run_dir / "run_manifest.json").read_text())["status"]
     if status == "completed":
         analyze_run(run_dir, judge=judge)
@@ -55,6 +55,7 @@ def main(argv=None) -> int:
     ap.add_argument("--only-condition")
     ap.add_argument("--max-workers", type=int, default=1)
     ap.add_argument("--rerun", action="store_true", help="also re-run completed runs")
+    ap.add_argument("--quiet", action="store_true", help="don't print games live (always quiet with --max-workers > 1)")
     args = ap.parse_args(argv)
 
     from analysis.pipeline import analyze_run
@@ -84,7 +85,7 @@ def main(argv=None) -> int:
     elif args.max_workers <= 1:
         for r in pending:
             print(f"-> {r.run_id}", flush=True)
-            print(f"   {_run_one(r.model_dump_json(), True)[1]}", flush=True)
+            print(f"   {_run_one(r.model_dump_json(), True, console=not args.quiet)[1]}", flush=True)
     else:
         with ProcessPoolExecutor(max_workers=args.max_workers) as pool:
             futures = {pool.submit(_run_one, r.model_dump_json(), True): r.run_id for r in pending}

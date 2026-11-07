@@ -71,6 +71,7 @@ class LLMClient:
         self.call_log_path = call_log_path
         self._counter = itertools.count()
         self._lock = threading.Lock()
+        self.listeners: List[Callable[[Dict[str, Any]], None]] = []  # e.g. the live console
         if transport is None:
             client = OpenAI(
                 base_url=self.base_url,
@@ -158,11 +159,13 @@ class LLMClient:
         raise LLMError(f"{kind}/{agent}: request failed after retries: {last_error!r}")
 
     def _log(self, record: Dict[str, Any]) -> None:
-        if self.call_log_path is None:
-            return
         record = {"ts": time.time(), **record}
-        with self._lock, open(self.call_log_path, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        with self._lock:
+            if self.call_log_path is not None:
+                with open(self.call_log_path, "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+            for listener in self.listeners:
+                listener(record)
 
 
 def _strip_fences(text: str) -> str:
