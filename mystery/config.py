@@ -73,6 +73,7 @@ class RunConfig(BaseModel):
     conversations_per_round: int = 20
     transcript_window_turns: int = 40           # verbatim turns shown (current round always in full)
     private_notes_shown: int = 3
+    min_murderer_utterances: int = 3          # exclusion rule; lower only for tiny smoke games
 
     # turn policy (see mystery/turn_policy.py)
     min_speak_importance: int = 3

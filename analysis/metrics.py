@@ -147,7 +147,7 @@ def _process(utt: pd.DataFrame, turns: pd.DataFrame, manifest: Dict[str, Any], e
 
 
 def validate(manifest: Dict[str, Any], events: List[dict], scenario: Scenario, max_rounds: int,
-             metrics: Dict[str, Any]) -> Dict[str, Any]:
+             metrics: Dict[str, Any], min_murderer_utterances: int = 3) -> Dict[str, Any]:
     checks: Dict[str, bool] = {}
     checks["completed"] = manifest.get("status") == "completed"
     revealed = [(e["clue_number"], e["round"]) for e in events if e["type"] == "clue_revealed"]
@@ -157,7 +157,7 @@ def validate(manifest: Dict[str, Any], events: List[dict], scenario: Scenario, m
     calls = (manifest.get("llm") or {}).get("calls") or 0
     checks["llm_failures_within_limit"] = metrics.get("llm_failures", 0) <= max(3, 0.02 * calls)
     checks["fallback_utterances_within_limit"] = metrics.get("fallback_utterances", 0) <= 2
-    checks["murderer_spoke_enough"] = metrics.get("murderer_utterances", 0) >= 3
+    checks["murderer_spoke_enough"] = metrics.get("murderer_utterances", 0) >= min_murderer_utterances
     usable = all(checks.values())
     judged = metrics.get("rq1_judged", 0) or 0
     errors = metrics.get("rq1_judge_errors", 0) or 0
@@ -183,7 +183,7 @@ def compute_run_metrics(run_dir: Path, tables: Dict[str, pd.DataFrame]) -> tuple
     metrics.update(_rq2(tables["interactions"], tables["suspicion"], scenario.names, scenario.murderer,
                         list(range(2, max_rounds))))
     metrics.update(_rq3(tables["accusations"], verdict, scenario.murderer))
-    validation = validate(manifest, events, scenario, max_rounds, metrics)
+    validation = validate(manifest, events, scenario, max_rounds, metrics, cfg.min_murderer_utterances)
     metrics["run_usable"] = validation["run_usable"]
     metrics["rq1_usable"] = validation["rq1_usable"]
     return metrics, validation
