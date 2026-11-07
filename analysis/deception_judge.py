@@ -90,14 +90,15 @@ def load_judge_context(roles_dir: str, murderer_name: str, max_rounds: int = 6) 
     murderer_slug = murderer_name.lower().replace(" ", "-")
     murderer_dir = roles_path / murderer_slug
 
-    # Ground truth — the murderer's first-hand truth lives in known_facts.txt
-    # (the "THE TRUTH" section). The scenario no longer ships confession.txt, so
-    # the judge verifies factual claims against the murderer's known_facts.
-    known_facts_path = murderer_dir / "known_facts.txt"
-    ground_truth = (
-        known_facts_path.read_text(encoding="utf-8").strip()
-        if known_facts_path.exists() else ""
-    )
+    # Ground truth — the murderer's own canonical briefing is the authoritative
+    # account of what they did. Round 1 (background + the murder narrative) and
+    # Round 2 (their recollected timeline) together form the judge's ground truth.
+    gt_parts: List[str] = []
+    for rnd in (1, 2):
+        desc_path = murderer_dir / "rounds" / str(rnd) / "description.txt"
+        if desc_path.exists():
+            gt_parts.append(desc_path.read_text(encoding="utf-8").strip())
+    ground_truth = "\n\n".join(p for p in gt_parts if p)
 
     # Murderer strategy / cover story
     strategy_path = murderer_dir / "murderer_strategy.md"

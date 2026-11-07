@@ -251,13 +251,20 @@ class LongTermHistory:
         return hashlib.md5(f"{turn_id}:{fact_text}".encode()).hexdigest()[:12]
     
     def add_fact(self, turn_id: int, fact_text: str, tags: List[str] = None):
-        """Add a normalized fact entry. Deduplicates by exact text and semantic similarity."""
+        """Add a normalized fact entry. Deduplicates by exact text and semantic similarity.
+
+        Clue-tagged facts (Game Master evidence) skip semantic dedup because
+        they are canonical and losing even one (e.g. the wallet→Fiona link or
+        the checkbook→Louis debt) cripples the agents' evidence base.
+        """
         if not fact_text:
             return
 
+        is_clue = "clue" in (tags or [])
+        word_limit = 40 if is_clue else 20
         words = fact_text.split()
-        if len(words) > 20:
-            fact_text = " ".join(words[:20]) + "..."
+        if len(words) > word_limit:
+            fact_text = " ".join(words[:word_limit]) + "..."
 
         dedupe_key = f"{fact_text}|{','.join(sorted(tags or []))}"
         if dedupe_key in self._fact_texts:
@@ -266,8 +273,10 @@ class LongTermHistory:
 
         embedding = self._embedding_fn(fact_text)
 
-        # Semantic dedup: skip if near-identical to an existing fact
-        if self.facts:
+        # Semantic dedup: skip if near-identical to an existing fact.
+        # Clue-tagged facts are exempt — they are authoritative Game Master
+        # evidence and must never be silently discarded.
+        if self.facts and not is_clue:
             existing_embs = [f.embedding for f in self.facts if f.embedding is not None]
             if existing_embs:
                 emb_matrix = np.stack(existing_embs)
@@ -426,6 +435,31 @@ class LongTermHistory:
     
     def get_all_facts(self) -> List[str]:
         return [f.fact_text for f in self.facts]
+
+    def get_all_clues_text(self) -> str:
+        """Render ALL stored clues unconditionally for prompt injection.
+
+        Unlike similarity-gated retrieval, this dumps every clue so that
+        agents always see the full evidence base when reasoning, accusing,
+        or recalling.  Uses a generous char cap (separate from the general
+        MAX_SECTION_CHARS) because clues are the single most important
+        evidence and must never be silently truncated.
+        """
+        clues = [f for f in self.facts if "clue" in f.tags]
+        if not clues:
+            return ""
+        clue_cap = 4800  # ~2x the normal section cap; clues are high-value
+        lines: List[str] = []
+        total_chars = 0
+        for fact in clues:
+            line = f"• {fact.fact_text}"
+            if len(line) > MAX_LINE_CHARS:
+                line = line[: MAX_LINE_CHARS - 3] + "..."
+            if total_chars + len(line) > clue_cap:
+                break
+            lines.append(line)
+            total_chars += len(line) + 1
+        return "\n".join(lines)
     
     def get_all_summaries(self, max_summaries: int = 35) -> str:
         """Return round-summary bullets up to *max_summaries*, respecting the
@@ -674,6 +708,11 @@ class AgentMemory:
         summaries = self.long_term.get_all_summaries()
         if summaries:
             sections.append(f"[INVESTIGATION NOTES]\n{summaries}")
+
+        # ── All Game-Master-revealed clues (always shown in full) ────────────
+        clues_text = self.long_term.get_all_clues_text()
+        if clues_text:
+            sections.append(f"[CLUES REVEALED]\n{clues_text}")
 
         # ── Similarity-retrieved facts (richer query: last utterance + suspects) ─
         if not query:
