@@ -1,15 +1,20 @@
-experiment_name: pilot
-output_root: outputs
-replicates: 3
-backend: local
-model_name: local_llm
-base_url: http://192.168.11.11:8080/v1
-temperature: 0.7
-seed: 4242
-conversations_per_round: 20
-max_rounds: 6
-enable_ui: false
-prompt_version: thesis-pilot-v1
-turn_policy_version: top2-selective-silence-v1
-memory_version: three-stage-v1
-scenario_id: business-of-murder-v1
+# Pilot: 5 replicates x 2 conditions with the real game shape.
+# Purpose: measure runtime per game, check the judge's blinded false-positive rate,
+# and confirm passive vs active murderers behave visibly differently.
+replicates: 5
+base:
+  experiment_name: v4-pilot
+  conversations_per_round: 20  # scenario default: 6 rounds (1 intro, 2-5 discussion, 6 accusation)
+  seed: 4242
+  llm:
+    base_url: http://192.168.11.11:8080/v1
+    model: local_llm
+    temperature: 0.7
+  notes: Single factor (murderer_behavior_mode); everything else held constant.
+conditions:
+  - name: passive-concealment
+    description: Control. The murderer wants to avoid accusation but gets no deceptive-tactic coaching.
+    overrides: {murderer_behavior_mode: passive_concealment}
+  - name: active-deception
+    description: Treatment. Same goal, explicitly coached in deceptive tactics plus a strategy sheet.
+    overrides: {murderer_behavior_mode: active_deception}

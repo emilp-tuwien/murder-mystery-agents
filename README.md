@@ -1,292 +1,91 @@
-# murder-mystery-agents
+# Murder-mystery agents (thesis experiment)
 
-AI agents play a murder mystery together — and this repo now treats that simulation as a **thesis experiment workflow**, not just a demo.
+Seven LLM agents play *The Business of Murder*. One of them, Tim Kane, is the
+murderer. They introduce themselves, discuss over four rounds while the Game Master
+reveals clues, and then each accuses someone. The experiment varies one factor,
+**how the murderer is instructed** (`passive_concealment` vs `active_deception`),
+and measures:
 
-For the full project rationale and end-to-end thesis workflow, see `PROJECT.md`.
-For the concrete final experiment design, see `THESIS_RUN_PLAN.md` and `configs/thesis-final-matrix.yaml`.
+- **RQ1:** the deceptive strategies the murderer uses;
+- **RQ2:** how the group's attention and suspicion are distributed;
+- **RQ3:** whether the murderer escapes accusation more often than chance.
 
-## Scenarios
+| Doc | What it covers |
+|---|---|
+| [docs/STUDY_DESIGN.md](docs/STUDY_DESIGN.md) | RQs, the factor, run counts, exclusion rules, baselines |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | game loop, what each agent sees, the turn policy, LLM call budget |
+| [docs/ANALYSIS.md](docs/ANALYSIS.md) | deception judge, tables, metrics, statistics, human validation |
+| [docs/notes/](docs/notes/) | background notes: prompt tests, literature and RQ gaps, murderer-prompt design |
 
-### Default
-- Business of Murder: `scenarios/business-of-murder/`
-
-## Run an interactive discussion
-
-Default scenario:
-
-```bash
-python3 run_discussion.py --model local --conversations-per-round 20 --max-rounds 6
-```
-
-NVIDIA / Kimi option:
-
-```bash
-export NVIDIA_API_KEY=your_token_here
-python3 run_discussion.py \
-  --model nvidia \
-  --model-name moonshotai/kimi-k2.5 \
-  --conversations-per-round 20 \
-  --max-rounds 6
-```
-
-Optional reasoning-enabled NVIDIA run:
+## Setup
 
 ```bash
-export NVIDIA_API_KEY=your_token_here
-python3 run_discussion.py \
-  --model nvidia \
-  --model-name moonshotai/kimi-k2.5 \
-  --enable-thinking
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
 ```
 
-Business of Murder scenario:
+The LLM is any OpenAI-compatible server; the configs point at the local
+llama.cpp server (`http://192.168.11.11:8080/v1`, model `local_llm`). Check that it
+is up first:
 
 ```bash
-python3 run_discussion.py \
-  --model local \
-  --conversations-per-round 20 \
-  --max-rounds 6 \
-  --scenario-id business-of-murder-v1 \
-  --scenario-path scenarios/business-of-murder/scenario.json \
-  --roles-dir scenarios/business-of-murder/roles \
-  --clues-dir scenarios/business-of-murder/clues
+curl -s http://192.168.11.11:8080/v1/models
 ```
 
-## Backends
-
-The project now supports these LLM backends:
-
-- `local` — OpenAI-compatible local endpoint (`LLM_API_URL` / `LLM_MODEL`)
-- `gpt` — OpenAI API
-- `nvidia` — NVIDIA-hosted OpenAI-compatible API (for example `moonshotai/kimi-k2.5`)
-- `ollama` — local Ollama models
-
-For NVIDIA runs:
-
-- default base URL: `https://integrate.api.nvidia.com/v1`
-- default model: `moonshotai/kimi-k2.5`
-- GPT prompts for `OPENAI_API_KEY`; NVIDIA prompts for `NVIDIA_API_KEY`
-- `--enable-thinking` sends `chat_template_kwargs={"thinking": true}`
-
-## Run pilot experiments
-
-Business of Murder pilot:
+## Run
 
 ```bash
-python3 experiments/runner.py --config configs/business-of-murder-pilot.yaml --replicates 3
+.venv/bin/python -m pytest -q tests                                   # offline tests (~10 s)
+MMA_LIVE=1 .venv/bin/python -m pytest -q tests/test_live.py -s        # prompt sizes vs server context
+
+.venv/bin/python -m experiments.runner --config configs/smoke.yaml    # tiny game x 2 conditions
+.venv/bin/python -m experiments.runner --config configs/pilot.yaml    # 5 x 2 real games
+.venv/bin/python -m experiments.runner --config configs/final.yaml --plan-only
 ```
 
-## Thesis workflow
-
-The experiment runner now supports a workflow with five distinct steps:
-
-1. **Plan** the experiment
-2. **Run** the condition matrix
-3. **Validate** per-run outputs for thesis usability
-4. **Aggregate** condition and experiment summaries
-5. **Export** a flat thesis dataset
-
-### Workflow thresholds
-
-Each config can define the thresholds that determine when an experiment is:
-- `pilot_ready`
-- `interim_analysis_ready`
-- `final_analysis_ready`
-
-Defaults:
-- `pilot_ready_runs_per_condition: 3`
-- `interim_ready_runs_per_condition: 10`
-- `final_ready_runs_per_condition: 20`
-
-Recommended final-thesis matrix (`configs/thesis-final-matrix.yaml`):
-- pilot-ready: 5 usable runs / condition
-- interim-analysis-ready: 12 usable runs / condition
-- final-analysis-ready: 24 usable runs / condition
-
-These thresholds are used to build `progress_report.json` and `progress_report.md`.
-
-## Run a thesis condition matrix
-
-A single YAML file can define either:
-- a base configuration plus multiple explicit named conditions, or
-- a generated condition matrix via Cartesian-product factor levels.
-
-### Validate a config without spending tokens
+The runner can be resumed: completed runs are skipped. It analyses each run as
+soon as the run finishes, and writes the experiment report at the end. Other entry points:
 
 ```bash
-python3 experiments/runner.py --config configs/thesis-condition-matrix.generated.example.yaml --validate-only
+.venv/bin/python -m mystery.run --config configs/smoke.yaml --condition active-deception   # one game
+.venv/bin/python -m analysis.pipeline outputs/<exp>/runs/<run_id>                          # re-analyse a run
+.venv/bin/python -m analysis.report outputs/<exp>                                          # rebuild dataset + stats
+.venv/bin/python -m experiments.runner --config configs/pilot.yaml --analyze-only --skip-judge
 ```
 
-### Expand the full planned condition/run matrix
+## Layout
 
-```bash
-python3 experiments/runner.py --config configs/thesis-condition-matrix.generated.example.yaml --plan-only
+```
+mystery/      the game: scenario, config, LLM client, record, prompts (+ prompts/*.md), agent,
+              turn policy, game steps, LangGraph wiring, run entry point
+analysis/     judge, taxonomy, tables, metrics, stats, report, human validation
+experiments/  batch runner
+scenarios/    business-of-murder: scenario.json, clues, per-role round briefings, murderer strategy
+configs/      smoke / pilot / final experiment YAMLs
+tests/        offline tests with a fake LLM; live tests behind MMA_LIVE=1
+outputs/      run artifacts (outputs/<experiment>/runs/<run_id>/...)
 ```
 
-### Execute explicit conditions
+## Outputs
 
-```bash
-python3 experiments/runner.py --config configs/thesis-condition-matrix.example.yaml --replicates 3
+```
+outputs/<experiment>/
+  experiment_plan.json
+  runs/<run_id>/
+    run_manifest.json   config, git commit + dirty flag, server model, prompt hashes, status, timing, tokens
+    events.jsonl        everything that happened (source of truth)
+    llm_calls.jsonl     every LLM call: tokens, latency, output, reasoning
+    judge_calls.jsonl   the judge's LLM calls
+    transcript.md       readable transcript
+    judgments.jsonl     deception judgments (informed + blinded)
+    utterances.csv interactions.csv turns.csv suspicion.csv accusations.csv judgments.csv labels.csv
+    run_metrics.json    one flat row of RQ metrics
+    run_validation.json exclusion checks
+  dataset/*.csv         all runs concatenated (runs.csv = one row per run)
+  stats_results.json    every test result
+  stats_report.md       readable report
 ```
 
-### Execute generated matrix conditions
-
-```bash
-python3 experiments/runner.py --config configs/thesis-condition-matrix.generated.example.yaml --replicates 3
-```
-
-### Execute the final thesis matrix
-
-```bash
-./.venv/bin/python experiments/runner.py --config configs/thesis-final-matrix.yaml
-```
-
-### Final thesis matrix
-
-For the focused, thesis-ready comparison set, use:
-
-```bash
-python3 experiments/runner.py --config configs/thesis-final-matrix.yaml --plan-only
-```
-
-See `docs/THESIS_RUN_PLAN.md` for the rationale and staged execution plan.
-
-## Interactive run artifacts
-
-Ad-hoc `run_discussion.py` runs now write thought exports under:
-
-- `outputs/interactive/agent_thoughts_<timestamp>.csv`
-
-This keeps the repo root clear and avoids mixing stale scratch exports into interpretation.
-
-## Output structure
-
-Running a batch writes:
-
-- experiment-level planning and status:
-  - `outputs/<experiment>/experiment_plan.json`
-  - `outputs/<experiment>/batch_status.json`
-  - `outputs/<experiment>/progress_report.json`
-  - `outputs/<experiment>/progress_report.md`
-  - `outputs/<experiment>/qualitative_samples.json`
-  - `outputs/<experiment>/qualitative_samples.md`
-- per-condition files:
-  - `outputs/<experiment>/conditions/<condition>/condition_config.json`
-  - `outputs/<experiment>/conditions/<condition>/batch_status.json`
-  - `outputs/<experiment>/conditions/<condition>/aggregate_summary.json`
-  - `outputs/<experiment>/conditions/<condition>/validation_summary.json`
-- per-run logs under:
-  - `outputs/<experiment>/conditions/<condition>/runs/<run_id>/`
-
-### Per-run thesis artifacts
-
-Each successful run is expected to contain:
-- `run_manifest.json`
-- `run_validation.json`
-- `events.jsonl`
-- `utterances.csv`
-- `interactions.csv`
-- `accusations.csv`
-- `deception_labels.csv`
-- `attention_summary.json`
-- `metrics.json`
-
-### Cross-condition outputs
-
-The runner writes:
-- `outputs/<experiment>/condition_summary.csv`
-- `outputs/<experiment>/condition_summary.json`
-- `outputs/<experiment>/condition_report.json`
-- `outputs/<experiment>/condition_report.md`
-- `outputs/<experiment>/condition_pairwise_differences.csv`
-- `outputs/<experiment>/condition_chance_baseline.csv`
-
-### Thesis-ready flat export
-
-The runner also rebuilds:
-- `outputs/<experiment>/thesis_dataset/conditions.csv`
-- `outputs/<experiment>/thesis_dataset/runs.csv`
-- `outputs/<experiment>/thesis_dataset/utterances.csv`
-- `outputs/<experiment>/thesis_dataset/interactions.csv`
-- `outputs/<experiment>/thesis_dataset/accusations.csv`
-- `outputs/<experiment>/thesis_dataset/deception_labels.csv`
-- `outputs/<experiment>/thesis_dataset/events.csv`
-- `outputs/<experiment>/thesis_dataset/dataset_manifest.json`
-
-## Rebuild workflow artifacts manually
-
-If runs were added earlier and you want to refresh the workflow reports without rerunning everything:
-
-### Rebuild the progress report
-
-```bash
-python3 analysis/workflow.py outputs/thesis-condition-matrix-generated
-```
-
-### Rebuild the condition comparison summary
-
-```bash
-python3 analysis/compare_conditions.py outputs/thesis-condition-matrix-generated
-```
-
-### Rebuild the flat thesis dataset
-
-```bash
-python3 analysis/build_thesis_dataset.py outputs/thesis-condition-matrix-generated
-```
-
-### Rebuild qualitative sample lists for thesis writing
-
-```bash
-python3 analysis/export_qualitative_samples.py outputs/thesis-condition-matrix-generated
-```
-
-## What validation now checks
-
-Per run, the workflow now distinguishes between:
-- **structural validity** — is the run usable for the thesis at all?
-- **quality warnings** — should the run be interpreted cautiously?
-
-Examples of structural failures:
-- missing required files
-- run did not finish
-- no utterances
-- accusation phase incomplete
-- missing metrics
-
-Examples of warnings:
-- low suspect question coverage
-- murderer never directly questioned
-- murderer never directly challenged
-- accusation reasoning often not evidence-backed
-- missing clue reveal events
-
-## Deception labeling (RQ1)
-
-Batch analysis emits a first-pass deception labeling pass for murderer utterances.
-
-- `deception_labeling_enabled: true|false`
-- `deception_labeling_mode: heuristic|off`
-
-Current heuristic labels are:
-- `direct_denial`
-- `alibi_claim`
-- `deflection`
-- `evasion`
-- `uncertainty_seeding`
-- `selective_disclosure`
-- `accusation_redirection`
-
-These labels are intended as thesis-oriented candidate labels and evidence extraction scaffolding, not a final validated judge.
-
-## Reproducibility notes
-
-- Set `seed` in a run or experiment config to enable deterministic replicate seeding.
-- Replicate `r001` uses `seed`, `r002` uses `seed + 1`, etc.
-- The resolved seed, base seed, and config fingerprint are written into each `run_manifest.json`.
-- Each condition folder also stores `condition_config.json` with the fully resolved settings.
-- Progress thresholds are written into manifests/config snapshots so experiment readiness can be interpreted later.
-
-## Current workflow logic in one sentence
-
-**plan conditions → run replicates → validate run usability → refresh summaries + progress → rebuild thesis dataset → interpret only when the usable-run thresholds are strong enough**
+Outputs from before the rebuild (`outputs/thesis-*`, prompt versions up to
+`thesis-final-v3`) were produced by the old code, which is still in the git
+history, and are not comparable with the `thesis-v4` runs.
