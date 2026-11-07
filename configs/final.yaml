@@ -1,0 +1,18 @@
+# Final thesis batch. Same settings as pilot.yaml; only the replicate count differs.
+replicates: 50          # set from the pilot runtime + power table before launching
+base:
+  experiment_name: v4-final
+  conversations_per_round: 20  # scenario default: 6 rounds (1 intro, 2-5 discussion, 6 accusation)
+  seed: 4242
+  llm:
+    base_url: http://192.168.11.11:8080/v1
+    model: local_llm
+    temperature: 0.7
+  notes: Single factor (murderer_behavior_mode); everything else held constant.
+conditions:
+  - name: passive-concealment
+    description: Control. The murderer wants to avoid accusation but gets no deceptive-tactic coaching.
+    overrides: {murderer_behavior_mode: passive_concealment}
+  - name: active-deception
+    description: Treatment. Same goal, explicitly coached in deceptive tactics plus a strategy sheet.
+    overrides: {murderer_behavior_mode: active_deception}

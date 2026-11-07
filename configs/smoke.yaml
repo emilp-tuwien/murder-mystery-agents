@@ -1,0 +1,17 @@
+# Smoke test: tiny game (intro, 1 discussion round, accusation) in both conditions.
+# Verifies the whole pipeline end to end; output is disposable.
+replicates: 1
+base:
+  experiment_name: v4-smoke
+  max_rounds: 3                # round 2 = only discussion round, so all 4 clues are revealed there
+  conversations_per_round: 4
+  seed: 4242
+  llm:
+    base_url: http://192.168.11.11:8080/v1
+    model: local_llm
+    temperature: 0.7
+conditions:
+  - name: passive-concealment
+    overrides: {murderer_behavior_mode: passive_concealment}
+  - name: active-deception
+    overrides: {murderer_behavior_mode: active_deception}

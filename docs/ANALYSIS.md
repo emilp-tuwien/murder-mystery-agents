@@ -1,0 +1,109 @@
+# Analysis
+
+Per run (`analysis/pipeline.py`): judge → tables → metrics + validation.
+Per experiment (`analysis/report.py`): dataset → statistics → `stats_report.md`.
+
+## Deception judge (`analysis/judge.py`) — RQ1
+
+The judge makes one structured LLM call per judged utterance, using the taxonomy
+in `analysis/taxonomy.py` (10 strategies: definition, inclusion criteria,
+exclusion criteria, notes). Each call sees:
+- the clues revealed by that round;
+- the speaker's earlier statements, for consistency checks;
+- 4 utterances before the target and 2 after;
+- the target utterance.
+
+There are two passes, both written to `judgments.jsonl`.
+
+| Pass | Judged | Extra context | Purpose |
+|---|---|---|---|
+| `informed` | every murderer utterance | ground truth = the murderer's own private briefing up to that round; scenario information-gate facts (`judge_gate_facts`) | the RQ1 measure |
+| `blinded` | ≤ 8 sampled utterances per suspect, murderer included | none: no role, no ground truth | innocent false-positive rate; murderer's rate without inside knowledge |
+
+Validity safeguards:
+- **No condition leakage.** The judge never sees the run ID, condition name, behaviour
+  mode or strategy sheet, so both conditions get identical context.
+  `tests/test_game.py::test_judge_prompt_is_blind_to_condition` checks this.
+- **Evidence spans must be real.** A label counts only if its `evidence_span`
+  occurs, verbatim and ignoring case and quotes, in the target. Other labels are
+  dropped and counted in `dropped_labels`.
+- **Judge errors stay contained.** A judge error becomes an `error` row and never
+  invalidates the game. RQ1 uses runs with ≤ 20% judge errors.
+- **Separate judge model (optional).** Set `judge.base_url` / `judge.model` to
+  judge with a different model than the one that played.
+
+Human validation (`analysis/human_validation.py`):
+1. `export` writes a **blinded** annotation sheet. It contains no judge labels,
+   condition or run ID, and is stratified by the judge's yes/no decision; the
+   strata weights go in a separate key file.
+2. A human annotates the sheet.
+3. `agreement` reports Cohen's κ for deceptive yes/no (per utterance) and
+   per-strategy presence. The target is κ ≥ 0.6.
+
+## Tables (`analysis/tables.py`)
+
+| Table | One row per |
+|---|---|
+| `utterances` | utterance: text, length, move, declared and regex addressee, suspects raised, question and disfluency counts, selection rule |
+| `interactions` | utterance × target with any signal: addressed, question, suspicion_raised, accusation, challenge, mentioned |
+| `turns` | turn: selection rule, number of bidders, highest bid, saturation, murderer's bid |
+| `suspicion` | round × assessing agent × suspect: score, confidence, rank, top suspect |
+| `accusations` | vote: accused, correct, confidence, basis, whether it matches the voter's last private top suspect |
+| `judgments`, `labels` | judged utterance (per pass), and valid label |
+
+## Metrics (`analysis/metrics.py`)
+
+`run_metrics.json` holds one flat row per run.
+
+- **RQ1:**
+  - `rq1_deception_rate`;
+  - `rq1_count__<strategy>`;
+  - `rq1_strategy_entropy`, `rq1_n_distinct_strategies`;
+  - `rq1_blinded_innocent_rate`, `rq1_blinded_murderer_rate`.
+- **RQ2**, for each signal:
+  - `rq2_<signal>_murderer_share`: the share of *innocents'* directed signals that
+    target the murderer, against a uniform 1/6;
+  - `rq2_<signal>_gini` / `_entropy`: over all 7 suspects, zero counts included;
+  - `rq2_<signal>_murderer_rank`.
+- **RQ2 per round** (rounds r = 2–5):
+  - `rq2_suspicion_raised_murderer_share_r<r>`;
+  - innocents' private `suspicion_of_murderer`, `rank_of_murderer`, `top_is_murderer`.
+- **RQ3:**
+  - `rq3_solved` (unique plurality on the murderer), `rq3_tied`;
+  - `rq3_murderer_vote_share`;
+  - `rq3_innocent_accuracy`;
+  - `rq3_aligned_with_private_top`.
+- **Process:**
+  - wall-clock time, calls, tokens, LLM failures;
+  - selection-rule counts;
+  - address agreement between declared and regex addressee;
+  - disfluency per utterance, murderer vs innocents.
+
+## Statistics (`analysis/stats.py`)
+
+The unit is the run, and only usable runs enter. Every result carries an effect
+size and a 95% CI.
+
+**RQ3:**
+- solve rate against chance: exact binomial test, with a Wilson CI;
+- escape rate, active vs passive: Fisher exact test, risk difference with a
+  Newcombe CI, odds ratio;
+- murderer vote share: Mann-Whitney U;
+- innocent vote accuracy against 1/6: Wilcoxon signed-rank test;
+- a minimum-detectable-difference table by runs per condition.
+
+**RQ2:**
+- murderer's share against 1/6: Wilcoxon signed-rank test, per condition;
+- active vs passive share and Gini: Mann-Whitney U;
+- innocents' private suspicion of the murderer over rounds: mixed model
+  `score ~ round * treated + (1 | run)`;
+- per-round tables.
+
+**RQ1:**
+- per-run deception rate, entropy and number of distinct strategies: Mann-Whitney U;
+- per-strategy rate ratio, and the deceptive-utterance rate ratio: negative-binomial
+  GLM with a log(judged utterances) offset (Poisson fallback);
+- strategy mix: χ² with a **run-level permutation** p-value, which respects the
+  clustering of labels within runs;
+- blinded murderer vs innocent rate: paired Wilcoxon;
+- disfluency, murderer minus innocents: Wilcoxon.
