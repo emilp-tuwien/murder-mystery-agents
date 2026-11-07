@@ -18,7 +18,7 @@ from graphs.discussion import build_graph, visualize_graph
 from instrumentation.event_logger import MultiEventSink
 from scenarios import load_scenario_config
 from schemas.state import GameState
-from utils.agent_helper import detect_murderer, load_character_descriptions
+from utils.agent_helper import load_character_descriptions
 from utils.evidence_gates import stage_name_for_round
 from utils.formatting import _banner, _format_history, _format_suspicion_matrix, _section
 from utils.ollama_helper import _select_ollama_model
@@ -236,10 +236,10 @@ def run_game_from_config(config: RunConfig, event_sink=None) -> dict:
     agents = {}
     murderer_name = None
     for name in selected_characters:
-        is_murderer = detect_murderer(roles_dir, name)
+        is_murderer = (name == scenario.murderer_name)
         if is_murderer:
             murderer_name = name
-            print(f"  [Detected murderer: {name}]")
+            print(f"  [Murderer: {name}]")
         agents[name] = Agent(name, descriptions[name], llm, roles_dir, is_murderer=is_murderer, scenario=scenario, murderer_behavior_mode=config.murderer_behavior_mode)
         agents[name].update_round(1)
 
@@ -539,16 +539,11 @@ def run_game_from_config(config: RunConfig, event_sink=None) -> dict:
     print("=" * 60)
 
     _banner("THE TRUTH REVEALED")
-    print("\nEach player's private knowledge...\n")
-
-    for name, agent in agents.items():
-        _section(f"{name}'s Private Knowledge")
-        known = getattr(agent, "known_facts", "")
-        if known:
-            print(known)
-        else:
-            print("(No private knowledge available)")
-        print()
+    if murderer_name:
+        print(f"\nThe murderer was {murderer_name}.")
+        print("Each agent acted on the first-hand knowledge in their canonical briefing.\n")
+    else:
+        print("\n(Murderer identity unknown.)\n")
 
     _banner("FINAL VERDICT")
     if murderer_name:

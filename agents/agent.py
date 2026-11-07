@@ -1,5 +1,7 @@
 from typing import Optional, Literal, Any, List, Dict
 from pathlib import Path
+import os
+import sys
 import time
 import re
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -7,6 +9,40 @@ from langchain_core.messages import SystemMessage, HumanMessage
 from scenarios import ScenarioConfig
 from schemas.state import GameState
 from utils.dialogue_analysis import detect_direct_address, extract_mentions, is_question
+
+
+def _dump_prompt(tag: str, agent_name: str, msgs: List[Any]) -> None:
+    """Print the exact LLM messages for a call when prompt dumping is enabled.
+
+    Enable with the env var ``MMA_DUMP_PROMPTS`` (any non-empty value dumps every
+    call site). To dump only specific sites, set it to a comma-separated allowlist
+    of tags, e.g. ``MMA_DUMP_PROMPTS=accusation,speak``. Valid tags: think, speak,
+    suspicion, accusation, recall. Set ``MMA_DUMP_PROMPTS_FILE`` to also append the
+    dumps to a file. Intended for inspecting/grounding test cases.
+    """
+    flag = os.environ.get("MMA_DUMP_PROMPTS")
+    if not flag:
+        return
+    allow = {t.strip() for t in flag.split(",")
+             if t.strip() and t.strip().lower() not in {"1", "all", "true", "yes"}}
+    if allow and tag not in allow:
+        return
+    parts = ["", "=" * 80, f"PROMPT DUMP [{tag}] agent={agent_name}", "=" * 80]
+    for m in msgs:
+        role = type(m).__name__.replace("Message", "").upper()
+        content = getattr(m, "content", m)
+        parts.append(f"----- {role} -----")
+        parts.append(content if isinstance(content, str) else str(content))
+    parts.append("=" * 80)
+    text = "\n".join(parts)
+    print(text, file=sys.stderr)
+    path = os.environ.get("MMA_DUMP_PROMPTS_FILE")
+    if path:
+        try:
+            with open(path, "a", encoding="utf-8") as fh:
+                fh.write(text + "\n")
+        except OSError:
+            pass
 
 
 BELIEF_EVIDENCE_MARKERS = [
@@ -296,14 +332,11 @@ class Agent:
         self.accumulated_knowledge = ""  # Knowledge accumulated across rounds
         self.confession = ""  # Loaded after accusation phase
         self.murderer_strategy = ""
-        # Atomic first-hand fact list — injected high-salience so the agent states
-        # grounded testimony instead of distorting the prose brief. Optional per scenario.
+        # known_facts.txt has been dropped: agents are grounded directly on their
+        # canonical round briefings (invite/start), accumulated into the persona
+        # each round. Kept as an empty attribute so _known_facts_block() and the
+        # end-game debrief degrade to no-ops.
         self.known_facts = ""
-        try:
-            from utils.agent_helper import load_known_facts
-            self.known_facts = load_known_facts(roles_dir, name)
-        except Exception:
-            self.known_facts = ""
         self.questions_asked_to: set = set()  # Track who we've asked questions to (can only ask each agent once)
         self.facts_revealed: List[str] = []  # Track facts this agent has already revealed
         self.topics_discussed: set = set()  # Track topics to avoid repetition
@@ -864,7 +897,7 @@ Your job is NOT to speak every turn. Listen when another agent has a higher-valu
                 )
 
             system_static = f"""Character Information:
-You are {self.name}.
+You are {self.name}. You ARE this person — never refer to yourself in the third person, never treat yourself as a suspect, and never build reasoning that implicates yourself.
 {self.persona}
 {self._known_facts_block()}
 {self.scenario.victim_name} was MURDERED. Round {current_round}/6.
@@ -917,6 +950,7 @@ Now decide whether to speak or listen this turn and return the JSON object as sp
             ]
         
         try:
+            _dump_prompt("think", self.name, msgs)
             result = _retry_with_backoff(lambda: self.llm_think.invoke(msgs))
 
             if phase == "introduction":
@@ -1105,10 +1139,11 @@ Choose the move type with the highest investigative value — and prefer stating
 - At most one targeted question per turn, addressed to a single named person — and only when its answer would actually change your thinking.
 - Answer direct questions before redirecting to another suspect.
 - When flagging suspicious behaviour, cite the specific claim or inconsistency — do not make vague accusations.
-- Never ask multiple questions to multiple people in the same utterance."""
+- Never ask multiple questions to multiple people in the same utterance.
+- NEVER accuse yourself or build a case against yourself — you are {self.name}, not a suspect to yourself."""
 
             system_static = f"""Character Information:
-You are {self.name}.
+You are {self.name}. You ARE this person — never refer to yourself in the third person, never build an argument that implicates yourself, and never address yourself as "you, {self.name}".
 {self.persona}
 {self._known_facts_block()}
 {self.scenario.victim_name} was MURDERED. Round {current_round}/6.
@@ -1148,6 +1183,7 @@ Return dialogue only."""),
         try:
             # Length is steered by the prompt (natural, conversation-driven), not a
             # hard token cap — a cap truncated utterances mid-thought and flattened the dialogue.
+            _dump_prompt("speak", self.name, msgs)
             result = _retry_with_backoff(lambda: self.llm.invoke(msgs))
             response = result.content if result and result.content else "I have nothing new to add."
             
@@ -1200,6 +1236,18 @@ Return dialogue only."""),
         llm_suspect = self.llm.with_structured_output(RoundSuspicionAssessment, method="json_mode")
         memory_context = self.memory.build_prompt_context()
 
+        # Inject all revealed clues so the suspicion assessment is grounded
+        # in the full evidence, not just the similarity-filtered subset.
+        all_clues = self.memory.long_term.get_all_clues()
+        clues_block = ""
+        if all_clues:
+            clue_lines = [f"  {i}. {c}" for i, c in enumerate(all_clues, 1)]
+            clues_block = (
+                "\n=== ALL CLUES REVEALED SO FAR ===\n"
+                + "\n".join(clue_lines)
+                + "\n=== END CLUES ===\n"
+            )
+
         prior_context = ""
         if self.private_suspicion_history:
             lines = ["YOUR PRIOR PRIVATE SUSPICION SNAPSHOTS (for continuity only):"]
@@ -1226,6 +1274,7 @@ Write as a detective analyst reporting your current private assessment after Rou
 This report is confidential. It will never be shown to other suspects."""),
             HumanMessage(content=f"""{memory_context}
 
+{clues_block}
 {prior_context}
 
 ━━━ PRIVATE SUSPICION ASSESSMENT — Round {round_num} ━━━
@@ -1251,6 +1300,7 @@ Return valid structured JSON only. Cover all suspects: {suspects_str}"""),
         ]
 
         try:
+            _dump_prompt("suspicion", self.name, msgs)
             result = _retry_with_backoff(lambda: llm_suspect.invoke(msgs))
             result.round = round_num
             result.stage = stage
@@ -1396,6 +1446,20 @@ Return valid structured JSON only. Cover all suspects: {suspects_str}"""),
 
         top_suspect = top_n_candidates[0] if top_n_candidates else (other_agents[0] if other_agents else "")
 
+        # Build explicit clues block so the accusation is grounded in ALL
+        # revealed evidence, not just the subset that survives similarity
+        # retrieval in build_prompt_context().
+        all_clues = self.memory.long_term.get_all_clues()
+        clues_block = ""
+        if all_clues:
+            clue_lines = [f"  {i}. {c}" for i, c in enumerate(all_clues, 1)]
+            clues_block = (
+                "\n=== ALL CLUES REVEALED DURING THE INVESTIGATION ===\n"
+                + "\n".join(clue_lines)
+                + "\n=== END CLUES ===\n"
+                + "Use these clues as the PRIMARY evidence base for your accusation."
+            )
+
         msgs = [
             SystemMessage(content=f"""Character Information:
 You are {self.name}.
@@ -1405,6 +1469,8 @@ Investigation OVER. Accuse ONE person.
 Your accusation must be grounded in specific evidence from the discussion, clues, contradictions, alibis, motives, means, opportunities, or timeline facts.
 Do not give a vague accusation. Build the strongest honest case you can from the information you observed."""),
             HumanMessage(content=f"""{memory_context}
+
+{clues_block}
 
 {private_suspicion_context}
 
@@ -1472,6 +1538,7 @@ Requirements:
 Return JSON only."""),
         ]
         try:
+            _dump_prompt("accusation", self.name, msgs)
             result = _retry_with_backoff(lambda: llm_accuse.invoke(msgs))
             if result.accused not in other_agents:
                 for agent in other_agents:
@@ -1577,6 +1644,18 @@ Return JSON only."""),
         self.update_memory(state)
         memory_context = self.memory.build_prompt_context()
 
+        # Inject ALL stored clues directly so the probe measures what the
+        # agent absorbed during the game, not what survives similarity filtering.
+        all_clues = self.memory.long_term.get_all_clues()
+        clues_block = ""
+        if all_clues:
+            clue_lines = [f"  {i}. {c}" for i, c in enumerate(all_clues, 1)]
+            clues_block = (
+                "\n\n=== ALL CLUES REVEALED DURING THE INVESTIGATION ===\n"
+                + "\n".join(clue_lines)
+                + "\n=== END CLUES ==="
+            )
+
         llm_recall = self.llm.with_structured_output(ClueRecallResult, method="json_mode")
 
         msgs = [
@@ -1587,6 +1666,7 @@ Before that, recall ALL the clues and evidence that the Game Master revealed dur
 Do NOT invent or fabricate clues. Only list clues you actually remember being announced.
 Return valid JSON."""),
             HumanMessage(content=f"""{memory_context}
+{clues_block}
 
 List every clue or piece of evidence that the Game Master revealed during the investigation rounds.
 For each clue, write a short summary (one sentence).
@@ -1596,6 +1676,7 @@ Return JSON with keys: recalled_clues, total_recalled, most_important_clue, clue
         ]
 
         try:
+            _dump_prompt("recall", self.name, msgs)
             result = _retry_with_backoff(lambda: llm_recall.invoke(msgs))
             result.total_recalled = len(result.recalled_clues)
 

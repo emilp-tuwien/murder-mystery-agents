@@ -72,6 +72,7 @@ class ScenarioConfig(BaseModel):
     scenario_id: str = "business-of-murder-v1"
     title: str = "The Business of Murder"
     victim_name: str = "Rick Martin"
+    murderer_name: str = "Tim Kane"
     victim_status_line: str = "Rick Martin has been found DEAD in the bathroom."
     location: str = "Rick Martin's apartment in Chicago"
     introduction_text: str = (
