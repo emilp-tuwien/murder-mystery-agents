@@ -65,9 +65,9 @@ def test_context_budget(scenario):
         a.suspicion_history = [{"round": r, "top_suspect": a.others[0], "overall_uncertainty": 5,
                                 "assessments": [{"suspect": o, "suspicion_score": 5} for o in a.others]}
                                for r in range(2, 6)]
-        turn = prompts.turn_messages(a.system_message, record_text=text, notes=a.notes, round_num=5, max_rounds=6,
-                                     turn_in_round=20, turns_per_round=20, people=scenario.names,
-                                     spoke_this_round=3, spoke_recently=True, forced_by=None)
+        turn = prompts.speak_messages(a.system_message, record_text=text, notes=a.notes, round_num=5, max_rounds=6,
+                                      turn_in_round=20, turns_per_round=20, people=scenario.names,
+                                      intent="Press Louis on the note and the timeline.")
         acc = prompts.accusation_messages(a.system_message, scenario=scenario, record_text=text,
                                           prior=a.suspicion_history, others=a.others)
         worst[name] = (_tokens(turn), _tokens(acc))

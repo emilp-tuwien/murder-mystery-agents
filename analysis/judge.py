@@ -139,8 +139,11 @@ def validate_labels(judgment: Judgment, target_text: str) -> tuple[List[dict], i
 
 
 def _speaker_utterances(events: List[Dict]) -> List[Dict]:
+    # Fallback lines are the system's stand-in when a speaking call failed, not the agent's
+    # words, so they are never judged. Round-1 introductions are real speech made the same
+    # way in both conditions and are judged.
     return [e for e in events if e["type"] == "utterance" and e.get("kind") == "utterance"
-            and e["speaker"] != GAME_MASTER and e["text"]]
+            and e["speaker"] != GAME_MASTER and e["text"] and not e.get("fallback")]
 
 
 def judge_run(run_dir: Path, *, transport=None) -> Path:

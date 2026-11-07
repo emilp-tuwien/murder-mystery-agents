@@ -17,7 +17,7 @@ There are two passes, both written to `judgments.jsonl`.
 
 | Pass | Judged | Extra context | Purpose |
 |---|---|---|---|
-| `informed` | every murderer utterance | ground truth = the murderer's own private briefing up to that round; scenario information-gate facts (`judge_gate_facts`) | the RQ1 measure |
+| `informed` | every murderer utterance, introductions included; fallback lines (system stand-ins after a failed call) are never judged | ground truth = the murderer's own private briefing up to that round; scenario information-gate facts (`judge_gate_facts`) | the RQ1 measure |
 | `blinded` | ≤ 8 sampled utterances per suspect, murderer included | none: no role, no ground truth | innocent false-positive rate; murderer's rate without inside knowledge |
 
 Validity safeguards:
@@ -64,7 +64,8 @@ Human validation (`analysis/human_validation.py`):
   - `rq2_<signal>_murderer_share`: the share of *innocents'* directed signals that
     target the murderer, against a uniform 1/6;
   - `rq2_<signal>_gini` / `_entropy`: over all 7 suspects, zero counts included;
-  - `rq2_<signal>_murderer_rank`.
+  - `rq2_<signal>_murderer_rank`;
+  - `mentioned` uses the scenario's name aliases ("the professor" = Harold Chun), like the address detector.
 - **RQ2 per round** (rounds r = 2–5):
   - `rq2_suspicion_raised_murderer_share_r<r>`;
   - innocents' private `suspicion_of_murderer`, `rank_of_murderer`, `top_is_murderer`.
@@ -75,6 +76,7 @@ Human validation (`analysis/human_validation.py`):
   - `rq3_aligned_with_private_top`.
 - **Process:**
   - wall-clock time, calls, tokens, LLM failures;
+  - mean utterance length in words (`mean_utterance_words`; the speak prompt asks for 1–3 sentences);
   - selection-rule counts;
   - address agreement between declared and regex addressee;
   - disfluency per utterance, murderer vs innocents.
@@ -88,6 +90,8 @@ size and a 95% CI.
 - solve rate against chance: exact binomial test, with a Wilson CI;
 - escape rate, active vs passive: Fisher exact test, risk difference with a
   Newcombe CI, odds ratio;
+- sensitivity: the same comparison restricted to runs where the murderer spoke at least
+  `min_murderer_utterances` times;
 - murderer vote share: Mann-Whitney U;
 - innocent vote accuracy against 1/6: Wilcoxon signed-rank test;
 - a minimum-detectable-difference table by runs per condition.

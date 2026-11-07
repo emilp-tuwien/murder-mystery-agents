@@ -89,4 +89,6 @@ outputs/<experiment>/
 
 Outputs from before the rebuild (`outputs/thesis-*`, prompt versions up to
 `thesis-final-v3`) were produced by the old code, which is still in the git
-history, and are not comparable with the `thesis-v4` runs.
+history, and are not comparable with the current runs. `outputs/v4-*` used `thesis-v4`, where every
+bidder also wrote a full utterance with reasoning on; since `thesis-v5` bids are cheap and only the
+winner speaks, so v4 and v5 runs must not be mixed either.

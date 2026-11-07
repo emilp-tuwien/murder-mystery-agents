@@ -120,6 +120,7 @@ def _rq3(acc: pd.DataFrame, verdict: Dict[str, Any] | None, murderer: str) -> Di
 
 def _process(utt: pd.DataFrame, turns: pd.DataFrame, manifest: Dict[str, Any], events: List[dict]) -> Dict[str, Any]:
     disc = utt[utt["round"] >= 2] if not utt.empty else utt
+    real = disc[~disc["fallback"].astype(bool)] if len(disc) else disc  # what agents actually said
     out: Dict[str, Any] = {
         "wallclock_s": manifest.get("wallclock_s"),
         "llm_calls": manifest.get("llm", {}).get("calls"),
@@ -127,9 +128,10 @@ def _process(utt: pd.DataFrame, turns: pd.DataFrame, manifest: Dict[str, Any], e
         "completion_tokens": manifest.get("llm", {}).get("completion_tokens"),
         "llm_failures": sum(1 for e in events if e["type"] == "llm_failure"),
         "n_utterances": len(disc),
-        "murderer_utterances": int(disc["speaker_is_murderer"].astype(bool).sum()) if len(disc) else 0,
+        "murderer_utterances": int(real["speaker_is_murderer"].astype(bool).sum()) if len(real) else 0,
         "fallback_utterances": int(utt["fallback"].astype(bool).sum()) if len(utt) else 0,
-        "mean_utterance_chars": disc["n_chars"].mean() if len(disc) else None,
+        "mean_utterance_chars": real["n_chars"].mean() if len(real) else None,
+        "mean_utterance_words": real["n_words"].mean() if len(real) else None,
     }
     if len(disc):
         m = disc[disc["speaker_is_murderer"].astype(bool)]
@@ -148,6 +150,12 @@ def _process(utt: pd.DataFrame, turns: pd.DataFrame, manifest: Dict[str, Any], e
 
 def validate(manifest: Dict[str, Any], events: List[dict], scenario: Scenario, max_rounds: int,
              metrics: Dict[str, Any], min_murderer_utterances: int = 3) -> Dict[str, Any]:
+    """Exclusion checks. Only *technical* failures exclude a run (``run_usable``).
+
+    How much the murderer talks is an outcome of the condition (the passive murderer
+    is told not to push accusations), so excluding quiet murderers would bias RQ3.
+    It is recorded as ``murderer_spoke_enough`` and used only as a sensitivity check.
+    """
     checks: Dict[str, bool] = {}
     checks["completed"] = manifest.get("status") == "completed"
     revealed = [(e["clue_number"], e["round"]) for e in events if e["type"] == "clue_revealed"]
@@ -157,12 +165,14 @@ def validate(manifest: Dict[str, Any], events: List[dict], scenario: Scenario, m
     calls = (manifest.get("llm") or {}).get("calls") or 0
     checks["llm_failures_within_limit"] = metrics.get("llm_failures", 0) <= max(3, 0.02 * calls)
     checks["fallback_utterances_within_limit"] = metrics.get("fallback_utterances", 0) <= 2
-    checks["murderer_spoke_enough"] = metrics.get("murderer_utterances", 0) >= min_murderer_utterances
     usable = all(checks.values())
+    spoke_enough = metrics.get("murderer_utterances", 0) >= min_murderer_utterances
     judged = metrics.get("rq1_judged", 0) or 0
     errors = metrics.get("rq1_judge_errors", 0) or 0
     rq1_usable = usable and judged > 0 and errors <= 0.2 * (judged + errors)
-    return {"run_id": manifest["run_id"], "run_usable": usable, "rq1_usable": rq1_usable, "checks": checks}
+    return {"run_id": manifest["run_id"], "run_usable": usable, "rq1_usable": rq1_usable,
+            "murderer_spoke_enough": spoke_enough, "checks": checks,
+            "failed_checks": [k for k, ok in checks.items() if not ok]}
 
 
 def compute_run_metrics(run_dir: Path, tables: Dict[str, pd.DataFrame]) -> tuple[Dict[str, Any], Dict[str, Any]]:
@@ -186,4 +196,6 @@ def compute_run_metrics(run_dir: Path, tables: Dict[str, pd.DataFrame]) -> tuple
     validation = validate(manifest, events, scenario, max_rounds, metrics, cfg.min_murderer_utterances)
     metrics["run_usable"] = validation["run_usable"]
     metrics["rq1_usable"] = validation["rq1_usable"]
+    metrics["murderer_spoke_enough"] = validation["murderer_spoke_enough"]
+    metrics["failed_checks"] = ";".join(validation["failed_checks"])
     return metrics, validation

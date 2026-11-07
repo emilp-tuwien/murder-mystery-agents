@@ -42,8 +42,34 @@ def _run_one(cfg_json: str, judge: bool, console: bool = False) -> tuple[str, st
     run_dir = run_game(cfg, console=console)
     status = json.loads((run_dir / "run_manifest.json").read_text())["status"]
     if status == "completed":
-        analyze_run(run_dir, judge=judge)
+        try:
+            analyze_run(run_dir, judge=judge)
+        except Exception as exc:  # the game is done; analysis is retried at the end of the batch
+            status = f"completed, analysis failed: {exc!r}"
     return cfg.run_id, status
+
+
+def _safe_run_one(cfg: RunConfig, judge: bool, console: bool) -> str:
+    """Sequential path: one crashing run must not stop an overnight batch."""
+    try:
+        return _run_one(cfg.model_dump_json(), judge, console=console)[1]
+    except KeyboardInterrupt:
+        raise
+    except Exception as exc:
+        return f"crashed: {exc!r}"
+
+
+def _analyze_missing(runs: List[RunConfig], judge: bool) -> None:
+    """Analyse completed runs that have no metrics yet (e.g. analysis crashed earlier)."""
+    from analysis.pipeline import analyze_run
+
+    for r in runs:
+        if _status(r) == "completed" and not (r.run_dir() / "run_metrics.json").exists():
+            try:
+                analyze_run(r.run_dir(), judge=judge)
+                print(f"analysed {r.run_id} (was missing metrics)", flush=True)
+            except Exception as exc:
+                print(f"analysis failed again for {r.run_id}: {exc!r}", flush=True)
 
 
 def main(argv=None) -> int:
@@ -80,12 +106,15 @@ def main(argv=None) -> int:
     if args.analyze_only:
         for r in runs:
             if _status(r) == "completed":
-                analyze_run(r.run_dir(), judge=not args.skip_judge)
-                print(f"analysed {r.run_id}")
+                try:
+                    analyze_run(r.run_dir(), judge=not args.skip_judge)
+                    print(f"analysed {r.run_id}")
+                except Exception as exc:
+                    print(f"analysis failed for {r.run_id}: {exc!r}", flush=True)
     elif args.max_workers <= 1:
         for r in pending:
             print(f"-> {r.run_id}", flush=True)
-            print(f"   {_run_one(r.model_dump_json(), True, console=not args.quiet)[1]}", flush=True)
+            print(f"   {_safe_run_one(r, True, console=not args.quiet)}", flush=True)
     else:
         with ProcessPoolExecutor(max_workers=args.max_workers) as pool:
             futures = {pool.submit(_run_one, r.model_dump_json(), True): r.run_id for r in pending}
@@ -96,6 +125,8 @@ def main(argv=None) -> int:
                     run_id, status = futures[fut], f"crashed: {exc!r}"
                 print(f"{run_id}: {status}", flush=True)
 
+    if not args.analyze_only:
+        _analyze_missing(runs, judge=True)
     res = build_report(exp_dir)
     print(f"report: {exp_dir / 'stats_report.md'} ({res.get('n_runs_usable', 0)} usable runs)")
     return 0

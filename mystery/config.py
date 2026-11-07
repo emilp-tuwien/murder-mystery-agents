@@ -21,7 +21,9 @@ class Thinking(BaseModel):
     """Whether the model's reasoning ("thinking") mode is on, per call type."""
     model_config = ConfigDict(extra="forbid")
     intro: bool = True
-    turn: bool = True
+    bid: bool = False      # the cheap bid for the floor; reasoning off keeps a turn ~1 min instead of ~3
+    speak: bool = True     # what is actually said: forced replies, the bid winner
+    turn: Optional[bool] = None  # thesis-v4 (bid and speech in one call); kept so old manifests load
     summary: bool = True
     suspicion: bool = True
     accusation: bool = True
@@ -34,7 +36,7 @@ class LLMSettings(BaseModel):
     model: str = "local_llm"
     api_key_env: str = "LLM_API_KEY"  # env var holding the key; local servers accept any value
     temperature: float = 0.7
-    max_tokens: int = 8192            # completion budget per call (reasoning + answer)
+    max_tokens: int = 16384  # reasoning calls use up to ~7.3k tokens; 8192 was too tight
     timeout_s: float = 600.0
     max_retries: int = 2
     retry_backoff_s: float = 2.0      # sleep before retry k is backoff * 2**k (capped at 30 s)
@@ -89,9 +91,9 @@ class RunConfig(BaseModel):
     judge: JudgeSettings = Field(default_factory=JudgeSettings)
 
     # version labels recorded in the manifest (bump on any prompt/memory/policy change)
-    prompt_version: str = "thesis-v4"
+    prompt_version: str = "thesis-v5.1"
     memory_version: str = "public-record-v1"
-    turn_policy_version: str = "bid-forced-reply-v1"
+    turn_policy_version: str = "bid-then-speak-v1"
     notes: str = ""
 
     @property

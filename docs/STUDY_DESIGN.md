@@ -29,9 +29,11 @@ not pair them in any meaningful way.
 - scenario: *Business of Murder*, 7 suspects, murderer Tim Kane;
 - 6 rounds: round 1 introductions, rounds 2–5 with 20 turns each, round 6 accusations;
 - clue schedule: round 2 → clue 1, round 3 → clue 2, round 4 → clue 3, round 5 → clue 4;
-- model: the local Qwen3.8-27B with reasoning mode on, temperature 0.7;
-- `prompt_version: thesis-v4`, `memory_version: public-record-v1`,
-  `turn_policy_version: bid-forced-reply-v1`.
+- model: the local Qwen3.8-27B, temperature 0.7, reasoning mode on for every call that produces
+  speech or a measurement (intro, speech, summary, suspicion, accusation, judge) and off for the
+  cheap bid for the floor (`thinking.bid: false`);
+- `prompt_version: thesis-v5.1`, `memory_version: public-record-v1`,
+  `turn_policy_version: bid-then-speak-v1`.
 
 Any change to a prompt, memory or turn-policy file must bump the matching version
 in the configs. Never mix versions within one analysis.
@@ -55,22 +57,30 @@ the active vs passive comparison.
 
 ## Exclusion rules
 
-A run is used (`run_usable`) only if all of these hold, as checked in
+A run is excluded (`run_usable = false`) **only for technical failures**, as checked in
 `analysis/metrics.validate`:
-- it completed;
-- every clue was revealed exactly once, in its scheduled round;
-- all 7 accusations are valid;
-- LLM failures ≤ max(3, 2% of calls);
-- fallback utterances ≤ 2;
-- the murderer spoke at least 3 times.
+- it did not complete;
+- a clue was not revealed exactly once in its scheduled round;
+- fewer than 7 valid accusations;
+- LLM failures > max(3, 2% of calls);
+- more than 2 fallback utterances (stand-in lines used when a speaking call failed).
 
-RQ1 additionally needs `rq1_usable`: judge errors ≤ 20% of the murderer's utterances.
-Excluded runs are listed in `stats_report.md`. They are re-run, not dropped silently.
+How much the murderer talks is **not** an exclusion rule. It is an outcome of the
+condition (the passive murderer is told not to push accusations), and quiet murderers may
+be exactly the ones who escape, so excluding them would bias RQ3. It is recorded as
+`murderer_spoke_enough` (≥ `min_murderer_utterances`, default 3) and used only for a
+sensitivity analysis of the escape-rate comparison.
+
+RQ1 additionally needs `rq1_usable`: at least one judged murderer utterance and judge
+errors ≤ 20%. `stats_report.md` lists exclusions per condition with their reasons.
+Excluded runs stay in the record; they are not silently re-run until they pass, which
+would be a selection effect of its own.
 
 ## Run counts
 
-Every run is about 2.5–3 h on the single-slot local server with reasoning on. The
-pilot measures the actual figure: see `wallclock_s` in `dataset/runs.csv`.
+With cheap bids, a full game is estimated at about 1.5–2 h on the single-slot local server
+(the thesis-v4 design, where every bidder wrote a reasoned utterance, took about 3.5 h). The pilot
+measures the actual figure: see `wallclock_s` in `dataset/runs.csv`.
 
 | Phase | Config | Runs | Purpose |
 |---|---|---|---|
@@ -82,8 +92,8 @@ Before the final batch, choose `replicates` from the pilot's escape rates and th
 minimum-detectable-effect table in `stats_report.md`. With 50 runs per condition,
 a difference of about 0.27 in escape rate is detectable at 80% power; with 24 per
 condition, about 0.36. The compute budget is a decision to make explicitly. The
-options are fewer runs, more server slots (`llama-server --parallel N` plus
-`--max-workers N`), or reasoning off for turn bids (`thinking.turn: false`).
+options are fewer runs, or more server slots (`llama-server --parallel N` plus
+`--max-workers N`).
 Whichever you choose, record it in the config.
 
 ## Known limitations (state them in the thesis)

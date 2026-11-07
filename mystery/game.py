@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Optional
 
 from mystery import prompts
-from mystery.agent import Agent, TurnDecision
+from mystery.agent import Agent, BidDecision, Speech
 from mystery.config import RunConfig
 from mystery.events import EventLog
 from mystery.llm import LLMClient, LLMError
@@ -103,79 +103,84 @@ class Game:
         except LLMError as exc:
             self._failure("intro", name, str(exc))
             text = ""
-        self._commit(TurnDecision(name, "speak", 9, "reveal", None, [], text or f"I'm {name}.", "",
-                                  failed=not text), rule="intro_order", bids=None)
+        self._commit(Speech(name, text or f"I'm {name}.", move="reveal", failed=not text),
+                     rule="intro_order", bids=None)
 
     @property
     def round_done(self) -> bool:
         return self.turn_in_round >= self.cfg.conversations_per_round
 
     def discussion_turn(self) -> None:
+        """One turn: a forced reply, or cheap bids from everyone but the last speaker and then
+        one speaking call by the winner."""
         record_text = self._record_text()
         utterances = [e for e in self.record.utterances() if e.round == self.round]
         last = utterances[-1] if utterances else None
         recent = [e.speaker for e in self.record.utterances()][-self.cfg.recent_speaker_window:]
+        turn_no = self.turn_in_round + 1
 
-        def call(name: str, **kw) -> TurnDecision:
-            return self.agents[name].take_turn(
-                record_text=record_text, turn_in_round=self.turn_in_round + 1,
-                spoke_this_round=self.turns_this_round[name], spoke_recently=name in recent, **kw)
+        def speak(name: str, **kw) -> Speech:
+            return self.agents[name].speak(record_text=record_text, turn_in_round=turn_no, **kw)
 
         target = forced_addressee(utterances, self.forced_chain, self.cfg.max_forced_pair_exchanges)
         if target:
-            decision = call(target, forced_by=(last.speaker, last.text))
-            if decision.failed:
-                self._failure("turn", target, "forced reply failed")
-            if decision.action == "speak":
+            speech = speak(target, forced_by=(last.speaker, last.text))
+            if not speech.failed:
                 self.forced_chain.append((last.speaker, target))
-                self._commit(decision, rule="forced_reply", bids=[decision])
+                self._commit(speech, rule="forced_reply", bids=[])
                 return
+            self._failure("speak", target, "forced reply failed; falling back to bidding")
         self.forced_chain = []
 
+        def bid(name: str) -> BidDecision:
+            return self.agents[name].bid(record_text=record_text, turn_in_round=turn_no,
+                                         spoke_this_round=self.turns_this_round[name], spoke_recently=name in recent)
+
         bidders = [n for n in self.scenario.names if last is None or n != last.speaker]
-        decisions: List[TurnDecision] = self._pool(call, bidders)
-        for d in decisions:
-            if d.failed:
-                self._failure("turn", d.agent, "bid failed")
-        if all(d.failed for d in decisions):
-            raise LLMError(f"every bid failed in round {self.round}, turn {self.turn_in_round + 1}")
-        live = [d for d in decisions if not d.failed]
+        bids: List[BidDecision] = self._pool(bid, bidders)
+        for b in bids:
+            if b.failed:
+                self._failure("bid", b.agent, "bid failed")
+        live = [b for b in bids if not b.failed]
+        if not live:
+            raise LLMError(f"every bid failed in round {self.round}, turn {turn_no}")
         window = [e.text for e in self.record.utterances()][-self.cfg.saturation_window:]
         saturated, concentration, novelty = topic_saturation(
             window, self.cfg.saturation_concentration, self.cfg.saturation_max_novelty)
         selection = choose_speaker(
-            [Bid(d.agent, d.action, d.importance) for d in live],
+            [Bid(b.agent, b.action, b.importance) for b in live],
             recent_speakers=recent, turns_this_round=dict(self.turns_this_round), saturated=saturated,
             rng=self.rng, min_speak_importance=self.cfg.min_speak_importance,
             recent_speaker_window=self.cfg.recent_speaker_window,
             recent_speaker_penalty=self.cfg.recent_speaker_penalty,
         )
-        chosen = next(d for d in live if d.agent == selection.speaker)
+        winner = next(b for b in live if b.agent == selection.speaker)
         if selection.rule == "no_bid_lowest_participation":
-            chosen = call(selection.speaker, quiet_room=True)
-            if chosen.action != "speak":
-                self._failure("turn", selection.speaker, "quiet-room nudge produced no utterance")
-                chosen.utterance = chosen.utterance or "I don't have anything new to add right now."
-                chosen.action = "speak"
-        self._commit(chosen, rule=selection.rule, bids=decisions, effective=selection.effective,
+            speech = speak(winner.agent, quiet_room=True)
+        else:
+            speech = speak(winner.agent, intent=winner.intent)
+        if speech.failed:
+            self._failure("speak", winner.agent, "speaking call failed; fallback utterance used")
+            speech.utterance = "I don't have anything new to add right now."
+        self._commit(speech, rule=selection.rule, bids=bids, effective=selection.effective,
                      saturation={"saturated": saturated, "concentration": concentration, "novelty": novelty})
 
-    def _commit(self, d: TurnDecision, *, rule: str, bids: Optional[List[TurnDecision]],
+    def _commit(self, s: Speech, *, rule: str, bids: Optional[List[BidDecision]],
                 effective: Optional[Dict[str, int]] = None, saturation: Optional[dict] = None) -> None:
         self.turn += 1
         self.turn_in_round += 1
-        self.turns_this_round[d.agent] += 1
-        entry = Entry(turn=self.turn, round=self.round, speaker=d.agent, text=d.utterance, move=d.move,
-                      addressed_to=d.addressed_to, suspects_raised=d.suspects_raised)
+        self.turns_this_round[s.agent] += 1
+        entry = Entry(turn=self.turn, round=self.round, speaker=s.agent, text=s.utterance, move=s.move,
+                      addressed_to=s.addressed_to, suspects_raised=s.suspects_raised)
         self.record.say(entry)
-        regex_addressee = detect_direct_address(d.utterance, self.scenario.names, self.scenario.address_aliases,
-                                                exclude=d.agent)
+        regex_addressee = detect_direct_address(s.utterance, self.scenario.names, self.scenario.address_aliases,
+                                                exclude=s.agent)
         if bids is not None:
-            self.events.emit("turn_decided", round=self.round, turn=self.turn, speaker=d.agent, selection_rule=rule,
+            self.events.emit("turn_decided", round=self.round, turn=self.turn, speaker=s.agent, selection_rule=rule,
                              effective=effective or {}, saturation=saturation or {},
-                             decisions=[b.to_dict() for b in bids])
-        self.events.emit("utterance", **entry.to_dict(), selection_rule=rule, forced=d.forced,
-                         addressed_to_regex=regex_addressee, fallback=d.failed)
+                             decisions=[b.to_dict() for b in bids], speaker_note=s.private_note)
+        self.events.emit("utterance", **entry.to_dict(), selection_rule=rule, forced=s.forced,
+                         addressed_to_regex=regex_addressee, fallback=s.failed)
 
     def end_round(self) -> None:
         conversation = self.record.render_round(self.round)

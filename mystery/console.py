@@ -13,7 +13,7 @@ from typing import Any, Dict, Optional, TextIO
 from mystery.record import GAME_MASTER
 
 WIDTH = 72
-KIND_LABEL = {"turn": "bid", "intro": "intro", "summary": "round summary", "suspicion": "suspicion",
+KIND_LABEL = {"bid": "bid", "speak": "speaks", "turn": "bid+speech", "intro": "intro", "summary": "round summary", "suspicion": "suspicion",
               "accusation": "accusation"}
 
 
@@ -91,7 +91,7 @@ class Console:
     def _ev_turn_decided(self, e):
         decisions = e.get("decisions") or []
         effective = e.get("effective") or {}
-        if len(decisions) > 1:
+        if decisions:
             self._p()
             self._p("   Bids:")
             for d in decisions:
@@ -102,11 +102,11 @@ class Console:
                 act = "SPEAK " if d.get("action") == "speak" else "listen"
                 eff = effective.get(d["agent"])
                 eff_s = f"  → {eff}" if eff is not None and eff != imp else ""
-                self._p(f"     {d['agent']:<20} {act} [{'█' * imp}{'░' * (9 - imp)}] {imp}/9{eff_s}")
+                intent = f"  “{d['intent']}”" if d.get("intent") else ""
+                self._p(f"     {d['agent']:<20} {act} [{'█' * imp}{'░' * (9 - imp)}] {imp}/9{eff_s}{intent}")
         self._p(f"   ▶ {e['speaker']}  ({e.get('selection_rule')})")
-        chosen = next((d for d in decisions if d.get("agent") == e["speaker"]), None)
-        if chosen and chosen.get("private_note"):
-            self._wrapped(f"💭 {chosen['private_note']}", indent="     ")
+        if e.get("speaker_note"):
+            self._wrapped(f"💭 {e['speaker_note']}", indent="     ")
 
     def _ev_utterance(self, e):
         if e["speaker"] == GAME_MASTER:

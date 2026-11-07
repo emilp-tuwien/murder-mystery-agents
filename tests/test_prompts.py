@@ -4,7 +4,7 @@ import pytest
 from mystery.agent import Agent
 from mystery.llm import LLMClient
 from mystery.record import Entry, PublicRecord
-from mystery.schemas import accusation_schema, turn_schema
+from mystery.schemas import accusation_schema, speech_schema
 from tests.fakes import FakeTransport
 
 MODES = ("passive_concealment", "active_deception")
@@ -77,21 +77,34 @@ def test_record_shows_utterances_and_clues_in_full_exactly_once(scenario):
 def test_round_counter_uses_configured_rounds(scenario, make_config):
     from mystery import prompts
     a = agents(scenario, make_config, "passive_concealment", 2, max_rounds=3)["Harold Chun"]
-    msgs = prompts.turn_messages(a.system_message, record_text="", notes=[], round_num=2, max_rounds=a.max_rounds,
-                                 turn_in_round=1, turns_per_round=4, people=scenario.names, spoke_this_round=0,
-                                 spoke_recently=False, forced_by=None)
-    assert "Round 2 of 3." in msgs[-1]["content"] and "/6" not in msgs[-1]["content"]
+    view = dict(record_text="", notes=[], round_num=2, max_rounds=a.max_rounds,
+                turn_in_round=1, turns_per_round=4, people=scenario.names)
+    for msgs in (prompts.bid_messages(a.system_message, **view, spoke_this_round=0, spoke_recently=False),
+                 prompts.speak_messages(a.system_message, **view, intent="ask Tim")):
+        assert "Round 2 of 3." in msgs[-1]["content"] and "/6" not in msgs[-1]["content"]
 
 
 def test_name_enums_exclude_self(scenario):
     others = [n for n in scenario.names if n != "Tim Kane"]
     acc = accusation_schema(others).model_json_schema()
     assert "Tim Kane" not in acc["properties"]["accused"]["enum"]
-    turn = turn_schema(others).model_json_schema()
+    turn = speech_schema(others).model_json_schema()
     assert set(turn["properties"]["suspects_raised"]["items"]["enum"]) == set(others)
 
 
 def test_templates_have_no_duplicate_rules():
     from mystery.prompts import TEMPLATE_DIR
-    turn = (TEMPLATE_DIR / "turn.md").read_text()
+    turn = (TEMPLATE_DIR / "speak.md").read_text()
     assert turn.lower().count("at most one question") == 1
+
+
+def test_active_phase_scales_with_game_length():
+    from mystery.prompts import active_phase
+    assert [active_phase(r, 6) for r in range(1, 7)] == ["early", "early", "mid", "mid", "late", "late"]
+    assert [active_phase(r, 4) for r in range(1, 5)] == ["early", "mid", "late", "late"]
+
+
+def test_speech_prompt_asks_for_short_turns():
+    from mystery.prompts import TEMPLATE_DIR
+    speak = (TEMPLATE_DIR / "speak.md").read_text()
+    assert "ONE point per turn" in speak and "end your turn with it" in speak

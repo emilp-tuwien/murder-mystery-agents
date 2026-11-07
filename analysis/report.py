@@ -4,8 +4,8 @@
     outputs/<experiment>/stats_results.json
     outputs/<experiment>/stats_report.md
 
-Only runs with run_usable == True enter the statistics (RQ1 additionally needs
-rq1_usable). The control condition is ``passive_concealment``.
+Only runs with run_usable == True (no technical failure) enter the statistics (RQ1
+additionally needs rq1_usable). murderer_spoke_enough is a sensitivity check only. The control condition is ``passive_concealment``.
 
 Usage:  .venv/bin/python -m analysis.report outputs/<experiment>
 """
@@ -26,8 +26,17 @@ CONTROL, TREATMENT = "passive_concealment", "active_deception"
 TABLES = ["utterances", "interactions", "turns", "suspicion", "accusations", "judgments", "labels"]
 
 
+def _completed(run_dir: Path) -> bool:
+    try:
+        manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return manifest.get("status") == "completed"
+
+
 def collect(exp_dir: Path) -> Dict[str, pd.DataFrame]:
-    runs = sorted(p for p in (exp_dir / "runs").glob("*") if (p / "run_metrics.json").exists())
+    runs = sorted(p for p in (exp_dir / "runs").glob("*")
+                  if (p / "run_metrics.json").exists() and _completed(p))
     data: Dict[str, List[pd.DataFrame]] = {t: [] for t in TABLES}
     metric_rows = []
     for rd in runs:
@@ -50,6 +59,19 @@ def _split(runs: pd.DataFrame, col: str):
     return c, t
 
 
+def _excluded_by_condition(runs: pd.DataFrame) -> Dict[str, Dict[str, Any]]:
+    out: Dict[str, Dict[str, Any]] = {}
+    bad = runs[~runs["run_usable"].astype(bool)]
+    for mode, grp in runs.groupby("murderer_behavior_mode"):
+        b = bad[bad["murderer_behavior_mode"] == mode]
+        reasons: Dict[str, int] = {}
+        for fc in b.get("failed_checks", pd.Series(dtype=str)).fillna(""):
+            for r in filter(None, str(fc).split(";")):
+                reasons[r] = reasons.get(r, 0) + 1
+        out[mode] = {"total": int(len(grp)), "excluded": int(len(b)), "reasons": reasons}
+    return out
+
+
 def compute_stats(ds: Dict[str, pd.DataFrame], n_suspects: int) -> Dict[str, Any]:
     runs = ds["runs"]
     if runs.empty:
@@ -59,6 +81,7 @@ def compute_stats(ds: Dict[str, pd.DataFrame], n_suspects: int) -> Dict[str, Any
         "n_runs_total": int(len(runs)), "n_runs_usable": int(len(usable)),
         "usable_by_condition": usable["murderer_behavior_mode"].value_counts().to_dict(),
         "excluded_runs": runs.loc[~runs["run_usable"].astype(bool), "run_id"].tolist(),
+        "excluded_by_condition": _excluded_by_condition(runs),
         "chance": stats.chance_solve_rate(n_suspects),
     }
     uniform = 1 / (n_suspects - 1)
@@ -82,6 +105,20 @@ def compute_stats(ds: Dict[str, pd.DataFrame], n_suspects: int) -> Dict[str, Any
     rq3["escape_treatment_vs_control"] = stats.two_proportions(
         int((~t["rq3_solved"].astype(bool)).sum()), len(t), int((~c["rq3_solved"].astype(bool)).sum()), len(c))
     rq3["vote_share_mann_whitney"] = stats.mann_whitney(*_split(usable, "rq3_murderer_vote_share")[::-1])
+    # Sensitivity: same comparison restricted to runs where the murderer spoke at least
+    # min_murderer_utterances times (participation differs by condition, so not the main analysis).
+    if "murderer_spoke_enough" in usable:
+        talk = usable[usable["murderer_spoke_enough"].astype(bool)]
+        ct = talk[talk["murderer_behavior_mode"] == CONTROL]
+        tt = talk[talk["murderer_behavior_mode"] == TREATMENT]
+        rq3["sensitivity_murderer_participation"] = {
+            "n_control": len(ct), "n_treatment": len(tt),
+            "quiet_murderer_runs_by_condition": usable.loc[~usable["murderer_spoke_enough"].astype(bool),
+                                                           "murderer_behavior_mode"].value_counts().to_dict(),
+            "escape_treatment_vs_control": stats.two_proportions(
+                int((~tt["rq3_solved"].astype(bool)).sum()), len(tt),
+                int((~ct["rq3_solved"].astype(bool)).sum()), len(ct)),
+        }
     p_ctrl = rq3[CONTROL]["escape_rate"]["rate"]
     rq3["mde_escape_difference"] = {n: stats.mde_two_proportions(n, p_ctrl if p_ctrl not in (None, 0, 1) else 0.5)
                                     for n in (10, 24, 30, 50, 75, 100)}
@@ -166,7 +203,10 @@ def _mw_row(name: str, mw: Dict) -> str:
 def render_markdown(res: Dict[str, Any], exp_name: str) -> str:
     L = [f"# Statistics: {exp_name}", "",
          f"Runs: {res.get('n_runs_usable', 0)} usable of {res.get('n_runs_total', 0)} "
-         f"({res.get('usable_by_condition', {})}). Excluded: {res.get('excluded_runs', [])}", ""]
+         f"({res.get('usable_by_condition', {})}). Excluded: {res.get('excluded_runs', [])}",
+         "Exclusions by condition (technical failures only): "
+         + "; ".join(f"{m}: {v['excluded']}/{v['total']} {v['reasons'] or ''}"
+                     for m, v in res.get("excluded_by_condition", {}).items()), ""]
     if not res.get("n_runs_usable"):
         return "\n".join(L + ["No usable runs yet."])
     ch = res["chance"]
@@ -188,6 +228,13 @@ def render_markdown(res: Dict[str, Any], exp_name: str) -> str:
         L += ["", f"Escape, active vs passive: risk difference {_f(e['risk_difference'])} "
                   f"{_f(e['risk_difference_ci95'])}, odds ratio {_f(e['odds_ratio'])} {_f(e['odds_ratio_ci95'])}, "
                   f"Fisher p = {_f(e['fisher_p'])}."]
+    sens = rq3.get("sensitivity_murderer_participation")
+    if sens and sens["escape_treatment_vs_control"].get("fisher_p") is not None:
+        se = sens["escape_treatment_vs_control"]
+        L += ["", f"Sensitivity (only runs where the murderer spoke enough; {sens['n_treatment']} active, "
+                  f"{sens['n_control']} passive; quiet-murderer runs {sens['quiet_murderer_runs_by_condition']}): "
+                  f"risk difference {_f(se['risk_difference'])} {_f(se['risk_difference_ci95'])}, "
+                  f"Fisher p = {_f(se['fisher_p'])}."]
     L += ["", "Minimum detectable escape-rate difference (80% power, alpha .05) by runs per condition: "
           + ", ".join(f"n={n}: {_f(v)}" for n, v in rq3["mde_escape_difference"].items()), ""]
     L += ["## RQ2 - attention", "", f"Murderer's share of innocents' directed attention (uniform = {_f(res['rq2']['uniform_share'])}).", "",

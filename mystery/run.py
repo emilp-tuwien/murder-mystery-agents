@@ -98,8 +98,13 @@ def run_game(cfg: RunConfig, transport=None, console: bool = False) -> Path:
     """
     run_dir = cfg.run_dir()
     run_dir.mkdir(parents=True, exist_ok=True)
-    for stale in ("events.jsonl", "llm_calls.jsonl", "transcript.md"):
+    # A (re-)run starts clean: game logs and any analysis of an earlier attempt are
+    # removed, so a failed re-run can never leave old metrics in the report.
+    for stale in ("events.jsonl", "llm_calls.jsonl", "transcript.md", "run_metrics.json", "run_validation.json",
+                  "judgments.jsonl", "judge_calls.jsonl"):
         (run_dir / stale).unlink(missing_ok=True)
+    for table in run_dir.glob("*.csv"):
+        table.unlink()
     scenario = Scenario(cfg.scenario_path)
     manifest: Dict[str, Any] = {
         "run_id": cfg.run_id, "status": "running",
