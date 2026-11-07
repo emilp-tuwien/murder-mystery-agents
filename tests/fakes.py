@@ -45,21 +45,22 @@ class FakeTransport:
     def _text(self, schema, messages) -> str:
         return "Hello, I am here and I want to help."
 
-    def _TurnDecision(self, schema, messages) -> str:
+    def _Bid(self, schema, messages) -> str:
+        speak = self.rng.random() < 0.5
+        return json.dumps({"action": "speak" if speak else "listen", "importance": self.rng.randint(0, 9),
+                           "intent": f"plan {self.rng.randint(0, 999)}" if speak else ""})
+
+    def _Speech(self, schema, messages) -> str:
         names = _enum(schema["properties"]["addressed_to"])
-        forced = "asked you directly" in messages[-1]["content"] or "floor is yours" in messages[-1]["content"]
-        speak = forced or self.rng.random() < 0.5
         target = self.rng.choice(names)
         ask = self.rng.random() < self.ask_rate
         utterance = (f"{target.split()[0]}, where were you at nine?" if ask else
-                     f"I think {target} has the strongest motive here, given the checks.") if speak else ""
+                     f"I think {target} has the strongest motive here, given the checks.")
         return json.dumps({
             "private_note": f"note {self.rng.randint(0, 999)}",
-            "action": "speak" if speak else "listen",
-            "importance": 9 if forced else self.rng.randint(0, 9),
-            "move": ("question" if ask else "accuse") if speak else "none",
-            "addressed_to": target if (speak and ask) else None,
-            "suspects_raised": [] if (not speak or ask) else [target],
+            "move": "question" if ask else "accuse",
+            "addressed_to": target if ask else None,
+            "suspects_raised": [] if ask else [target],
             "utterance": utterance,
         })
 

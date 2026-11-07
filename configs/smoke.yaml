@@ -2,7 +2,7 @@
 # Verifies the whole pipeline end to end; output is disposable.
 replicates: 1
 base:
-  experiment_name: v4-smoke
+  experiment_name: v5-smoke
   max_rounds: 3                # round 2 = only discussion round, so all 4 clues are revealed there
   conversations_per_round: 4
   min_murderer_utterances: 0   # 4 turns are too few to require the murderer to speak

@@ -3,7 +3,7 @@
 # and confirm passive vs active murderers behave visibly differently.
 replicates: 5
 base:
-  experiment_name: v4-pilot
+  experiment_name: v5-pilot
   conversations_per_round: 20  # scenario default: 6 rounds (1 intro, 2-5 discussion, 6 accusation)
   seed: 4242
   llm:

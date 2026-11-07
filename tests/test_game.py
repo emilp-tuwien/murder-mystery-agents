@@ -38,7 +38,11 @@ def test_full_game_structure(make_config, scenario):
             assert prev["addressed_to"] == u["speaker"] and "?" in prev["text"]
     assert (run_dir / "transcript.md").exists()
     calls = [json.loads(line) for line in (run_dir / "llm_calls.jsonl").read_text().splitlines()]
-    assert all(c["thinking"] for c in calls if c["event"] == "ok")
+    ok = [c for c in calls if c["event"] == "ok"]
+    assert all(c["thinking"] for c in ok if c["kind"] != "bid")       # everything said is reasoned
+    assert not any(c["thinking"] for c in ok if c["kind"] == "bid")   # bids are cheap
+    speaks = [c for c in ok if c["kind"] == "speak"]
+    assert len(speaks) == sum(1 for u in utts if u["round"] >= 2)      # exactly one speaking call per turn
 
 
 def test_forced_turns_call_only_the_addressee(make_config):
@@ -46,7 +50,20 @@ def test_forced_turns_call_only_the_addressee(make_config):
     run_dir, _ = play(make_config, transport=t)
     events = read_events(run_dir / "events.jsonl")
     forced = [e for e in events if e["type"] == "turn_decided" and e["selection_rule"] == "forced_reply"]
-    assert forced and all(len(e["decisions"]) == 1 for e in forced)
+    assert forced and all(e["decisions"] == [] for e in forced)       # no bidding round at all
+
+
+def test_bid_winner_gets_its_intent(make_config):
+    t = FakeTransport(seed=4, ask_rate=0.0)
+    run_dir, _ = play(make_config, transport=t)
+    events = read_events(run_dir / "events.jsonl")
+    won = [(e, d) for e in events if e["type"] == "turn_decided" and e["selection_rule"] != "forced_reply"
+           for d in e["decisions"] if d["agent"] == e["speaker"] and d["intent"]]
+    assert won
+    intent = won[0][1]["intent"]
+    speak_prompts = [c["messages"][-1]["content"] for c in t.calls
+                     if (c.get("response_format") or {}).get("json_schema", {}).get("name") == "Speech"]
+    assert intent and any(f'you planned to: "{intent}"' in p for p in speak_prompts)
 
 
 def test_bid_failures_do_not_crash_the_game(make_config):
@@ -115,3 +132,75 @@ def test_console_prints_the_game_live(make_config, capsys):
     assert "VOTES:" in out and "run completed" in out
     # bids are shown before the utterance they decided
     assert out.index("Bids:") < out.index("turn 8 ·")
+
+
+def test_truncated_reply_is_retried_with_a_new_seed(make_config):
+    from types import SimpleNamespace
+
+    from mystery.llm import LLMClient
+
+    seeds = []
+
+    def transport(**kw):
+        seeds.append(kw["seed"])
+        reason = "length" if len(seeds) == 1 else "stop"
+        msg = SimpleNamespace(content="hi", reasoning_content="", model_extra={})
+        return SimpleNamespace(choices=[SimpleNamespace(message=msg, finish_reason=reason)],
+                               usage=SimpleNamespace(prompt_tokens=1, completion_tokens=1))
+
+    cfg = make_config()
+    llm = LLMClient(cfg.llm, seed=1, transport=transport)
+    assert llm.text([{"role": "user", "content": "x"}], kind="t", agent="a", thinking=True).content == "hi"
+    assert len(seeds) == 2 and seeds[0] != seeds[1]
+
+
+def test_failed_rerun_leaves_no_stale_metrics(make_config):
+    from analysis.report import collect
+
+    run_dir, cfg = play(make_config, experiment_name="stale")
+    analyze_run(run_dir, transport=FakeTransport(seed=1))
+    assert (run_dir / "run_metrics.json").exists()
+    every_call_fails = FakeTransport(seed=1, fail_kinds=("text", "Bid", "Speech", "RoundSummary"))
+    cfg.llm.max_retries = 0
+    run_game(cfg, transport=every_call_fails)                         # re-run that fails
+    assert json.loads((run_dir / "run_manifest.json").read_text())["status"] == "failed"
+    assert not (run_dir / "run_metrics.json").exists()
+    assert collect(cfg.experiment_dir())["runs"].empty
+
+
+def test_fallback_lines_are_not_judged_and_aliases_count_as_mentions(make_config):
+    from analysis.judge import _speaker_utterances
+    from analysis.tables import build_tables
+
+    run_dir, _ = play(make_config)
+    events = read_events(run_dir / "events.jsonl")
+    last = max(e["turn"] for e in events if e["type"] == "utterance")
+    extra = [
+        {"type": "utterance", "kind": "utterance", "turn": last + 1, "round": 3, "speaker": "Tim Kane",
+         "text": "I don't have anything new to add right now.", "fallback": True},
+        {"type": "utterance", "kind": "utterance", "turn": last + 2, "round": 3, "speaker": "Fiona McAllister",
+         "text": "The professor was upstairs the whole time.", "fallback": False},
+    ]
+    assert not any(e.get("fallback") for e in _speaker_utterances(events + extra))
+    with open(run_dir / "events.jsonl", "a") as fh:
+        for e in extra:
+            fh.write(json.dumps({"run_id": "x", **e}) + "\n")
+    inter = build_tables(run_dir)["interactions"]
+    row = inter[(inter["turn"] == last + 2) & (inter["target"] == "Harold Chun")]
+    assert len(row) == 1 and bool(row["mentioned"].iloc[0])
+
+
+def test_sequential_runner_survives_a_crashing_run(make_config, monkeypatch):
+    import experiments.runner as runner
+
+    def boom(*a, **k):
+        raise RuntimeError("judge exploded")
+
+    monkeypatch.setattr(runner, "_run_one", boom)
+    assert runner._safe_run_one(make_config(), True, False).startswith("crashed")
+
+
+def test_quiet_murderer_is_not_excluded(make_config):
+    run_dir, _ = play(make_config, min_murderer_utterances=999)
+    m = analyze_run(run_dir, transport=FakeTransport(seed=1))
+    assert m["run_usable"] and not m["murderer_spoke_enough"]

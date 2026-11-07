@@ -102,13 +102,11 @@ class LLMClient:
 
     # ── internals ────────────────────────────────────────────────────────
     def _call(self, messages, *, kind, agent, thinking, schema, attempt=0) -> CallResult:
-        call_index = next(self._counter)
         kwargs: Dict[str, Any] = dict(
             model=self.model,
             messages=messages,
             temperature=self.temperature,
             max_tokens=self.settings.max_tokens,
-            seed=(self.seed * 100_003 + call_index) % (2**31),
             extra_body={"chat_template_kwargs": {"enable_thinking": thinking}},
         )
         if schema is not None:
@@ -119,6 +117,10 @@ class LLMClient:
         prompt_hash = hashlib.sha256(json.dumps(messages, sort_keys=True).encode()).hexdigest()[:16]
         last_error: Exception | None = None
         for retry in range(self.settings.max_retries + 1):
+            # Every request gets its own seed: re-sending a truncated request with the
+            # same seed would just reproduce the same truncated output.
+            call_index = next(self._counter)
+            kwargs["seed"] = (self.seed * 100_003 + call_index) % (2**31)
             start = time.monotonic()
             try:
                 response = self._create(**kwargs)

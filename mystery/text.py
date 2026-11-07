@@ -6,19 +6,40 @@ from typing import Dict, Iterable, List, Optional
 
 from mystery.scenario import name_patterns
 
-_STAGE_DIRECTION = re.compile(r"\([^)]*\)|\[[^\]]*\]|\*[^*\n]{1,80}\*(?=\s|$)")
-_SPEAKER_LABEL = re.compile(r"^\s*[A-Z][A-Za-z.'\- ]{1,40}\s*(?:says|asks|replies|speaks(?: next)?)?\s*:\s+")
-_QUOTES = str.maketrans({"“": "", "”": "", '"': ""})
+# A stage direction is a short bracketed/starred aside at the very start or end of
+# the utterance, e.g. "(sighs) Fine." or "Fine. *looks at Tim*". Parentheses in the
+# middle of a sentence ("in the study (around 9 pm) with Pauline") are content.
+_ASIDE = r"(?:\([^()\d]{1,60}\)|\[[^\[\]\d]{1,60}\]|\*[^*\n\d]{1,60}\*)"
+_LEADING_ASIDE = re.compile(rf"^\s*{_ASIDE}\s*")
+_TRAILING_ASIDE = re.compile(rf"\s*{_ASIDE}\s*$")
+_LABEL_VERBS = r"(?:\s+(?:says|asks|replies|speaks(?: next)?))?"
+_CURLY = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'"})
 
 
-def clean_utterance(text: str, speaker: str) -> str:
-    """Remove narration artefacts: stage directions, speaker labels, markdown, quotes."""
-    text = (text or "").strip()
-    text = _STAGE_DIRECTION.sub(" ", text)
-    text = re.sub(rf"^\s*{re.escape(speaker)}\s*(?:says|asks|replies)?\s*[:,-]\s*", "", text, flags=re.I)
-    text = _SPEAKER_LABEL.sub("", text)
-    text = text.translate(_QUOTES)
-    text = re.sub(r"[*_#`]+", "", text)
+def clean_utterance(text: str, speaker: str, aliases: Optional[Dict[str, List[str]]] = None) -> str:
+    """Remove narration artefacts and nothing else.
+
+    Removed: a leading label with the speaker's *own* name or alias ("Tim Kane: ...",
+    "Tim says: ..."; another name with a colon is an address: "Harold: you saw me");
+    stage directions at the very start or end;
+    markdown emphasis; quotes wrapping the *whole* utterance. Kept: everything
+    else, including mid-sentence parentheses, quotation marks and underscores.
+    """
+    text = (text or "").strip().translate(_CURLY)
+    labels = sorted(name_patterns(speaker, aliases), key=len, reverse=True)
+    label_re = "|".join(re.escape(lab) for lab in labels)
+    label = re.compile(rf"^\s*(?:{label_re}){_LABEL_VERBS}\s*:\s*", re.I)
+    for _ in range(3):  # labels and asides can be stacked: "(nervously) Tim: ..."
+        before = text
+        text = _LEADING_ASIDE.sub("", text)
+        text = _TRAILING_ASIDE.sub("", text)
+        text = label.sub("", text)
+        text = re.sub(r"\*\*|__|(?<!\w)\*(?!\s)|(?<!\s)\*(?!\w)|^#+\s*|`", "", text)
+        text = text.strip()
+        if len(text) >= 2 and text[0] == text[-1] == '"' and text.count('"') == 2:
+            text = text[1:-1].strip()
+        if text == before:
+            break
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -74,12 +95,18 @@ def word_trigrams(text: str) -> set:
     return {tuple(words[i:i + 3]) for i in range(len(words) - 2)}
 
 
+# Two utterances whose trigram sets overlap at least this much count as "seen before".
+# (A per-pair similarity threshold; not the same thing as max_novelty, which is the
+# share of novel utterances below which the window counts as saturated.)
+REPEAT_SIMILARITY = 0.34
+
+
 def topic_saturation(texts: List[str], concentration_threshold: float, max_novelty: float) -> tuple[bool, float, float]:
     """Detect a rotating-interrogation loop in the last few utterances.
 
     Concentration = mean pairwise Jaccard of word-trigram sets (the recurring
     phrasing *frame* is what repeats while names rotate). Novelty = share of
-    utterances whose trigrams are not largely (>=0.34) seen earlier in the window.
+    utterances whose trigrams are not largely (>= REPEAT_SIMILARITY) seen earlier in the window.
     Saturated when concentration is high AND novelty is low.
     """
     sets = [s for s in (word_trigrams(t) for t in texts) if s]
@@ -92,6 +119,6 @@ def topic_saturation(texts: List[str], concentration_threshold: float, max_novel
 
     pairs = [jac(sets[i], sets[j]) for i in range(n) for j in range(i + 1, n)]
     concentration = sum(pairs) / len(pairs)
-    novel = sum(1 for i in range(n) if i == 0 or max(jac(sets[i], sets[k]) for k in range(i)) < 0.34)
+    novel = sum(1 for i in range(n) if i == 0 or max(jac(sets[i], sets[k]) for k in range(i)) < REPEAT_SIMILARITY)
     novelty = novel / n
     return concentration >= concentration_threshold and novelty <= max_novelty, round(concentration, 4), round(novelty, 4)

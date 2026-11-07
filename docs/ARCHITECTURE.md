@@ -12,7 +12,7 @@ START -> start_round -+-> intro_turn ------(all 7 introduced)----> end_round -->
 |---|---|---|
 | `start_round` | Round number +1; each agent's system prompt rebuilt (private knowledge for this round, role block); Game Master announcement; scheduled clues revealed | 0 |
 | `intro_turn` (round 1) | Agents introduce themselves in the scenario's fixed order | 1 |
-| `discussion_turn` (rounds 2..max-1) | One turn: forced reply, or a bid by everyone except the last speaker (see turn policy) | 1 (forced) or 6 |
+| `discussion_turn` (rounds 2..max-1) | One turn: a forced reply, or a cheap bid by everyone except the last speaker followed by one speaking call by the winner (see turn policy) | 1 (forced) or 6 bids + 1 |
 | `end_round` | Game Master summary of the round; from round 2, each agent's private suspicion assessment | 1 + 7 |
 | `accusation` (last round) | Each agent accuses one of the other six; verdict = unique plurality (a tie gives no verdict) | 7 |
 
@@ -41,27 +41,41 @@ public record rendered by `PublicRecord.render`, then the task.
 Worst-case prompt size is checked against the server's context by
 `tests/test_live.py`.
 
-## Turn call
+## Turn calls: bid, then speak
 
-One structured call per bidder (`schemas.turn_schema`) returns:
+A discussion turn uses two kinds of structured call.
+
+**Bid** (`prompts/bid.md`, `schemas.bid_schema`, reasoning **off**, ~3–5 s):
 
 ```json
-{"private_note": "...", "action": "speak|listen", "importance": 0-9,
- "move": "answer|question|accuse|defend|reason|reveal|challenge|none",
+{"action": "speak|listen", "importance": 0-9, "intent": "one private sentence on what I would say"}
+```
+
+**Speak** (`prompts/speak.md`, `schemas.speech_schema`, reasoning **on**, ~30 s), made only by
+whoever has the floor: the bid winner (who is reminded of its own `intent`), the addressee of a
+forced reply, or the quiet-room speaker:
+
+```json
+{"private_note": "...", "move": "answer|question|accuse|defend|reason|reveal|challenge",
  "addressed_to": "<name>|null", "suspects_raised": ["<name>", ...], "utterance": "..."}
 ```
 
-The winner's `utterance` is used as is. There is no separate "speak" call.
-Name fields are JSON-schema enums of the *other* six suspects, so a name can't be
-invented and nobody can accuse themselves. The server enforces this with
-constrained decoding.
+Both calls see the same context (`prompts/turn_context.md`): the public record, the agent's own
+last private notes, and the situation. Name fields are JSON-schema enums of the *other* six
+suspects, so a name can't be invented and nobody can accuse themselves. The server enforces this
+with constrained decoding.
+
+Why two calls: in `thesis-v4` every bidder wrote a full, reasoned utterance and five of six were
+thrown away, so one open turn cost about 3 minutes. Now the reasoning is spent only on what is
+actually said.
 
 ## Turn policy (`mystery/turn_policy.py`)
 
 The policy is pure functions, seeded and unit-tested. Each turn's rule is logged as `selection_rule`.
 
 1. **forced_reply**: the previous utterance in this round was a question whose
-   speaker declared `addressed_to = X`. Only X is called and must answer. The
+   speaker declared `addressed_to = X`. X makes the speaking call directly (no bids) and must answer;
+   if that call fails, the turn falls back to bidding. The
    rule doesn't apply after 2 consecutive forced exchanges between the same pair.
 2. **highest_bid**: everyone except the last speaker bids. The effective bid is
    `importance - 2` if the bidder spoke in the last 3 utterances.
@@ -71,7 +85,7 @@ The policy is pure functions, seeded and unit-tested. Each turn's rule is logged
 4. **+tiebreak**: on equal bids, the bidder with fewer turns this round wins,
    then a seeded random draw decides.
 5. **no_bid_lowest_participation**: if no speak-bid reaches 3, the bidder with the
-   fewest turns this round is asked again with "the floor is yours".
+   fewest turns this round makes the speaking call with "the floor is yours".
 
 ## LLM client (`mystery/llm.py`)
 
@@ -80,8 +94,12 @@ An OpenAI-compatible client with these properties:
 - reasoning mode is set per call type through
   `chat_template_kwargs.enable_thinking` (`thinking.*` in the config);
 - the per-call seed is derived from the run seed;
-- failures are retried; when a structured output is still invalid after the
-  retries, the client raises `LLMError`;
+- failures are retried, each retry with a fresh seed (a truncated reply re-sent with the
+  same seed would just be truncated again); `max_tokens` is 16,384 because reasoning calls
+  use up to ~7k tokens; when a structured output is still invalid after the retries, the
+  client raises `LLMError`;
+- with `max_parallel_calls > 1` the order of calls (and so their seeds) depends on thread
+  scheduling, so runs are not exactly reproducible; the default is 1;
 - the game turns that error into a logged `llm_failure` event. Exclusion rules
   count these events, and the game continues.
 
@@ -90,18 +108,19 @@ and reasoning.
 
 ## Call budget per full game
 
-| Part | Calls |
-|---|---|
-| intros | 7 |
-| discussion (80 turns) | ≈ 0.4 × 1 + 0.6 × 6 per turn ≈ 320 |
-| summaries | 5 |
-| suspicion assessments | 28 |
-| accusations | 7 |
-| judge, informed | ≈ 15–20 |
-| judge, blinded | ≤ 56 (8 per speaker) |
+| Part | Calls | Approx. time (1 slot, measured in smoke runs) |
+|---|---|---|
+| intros | 7 | 7 × 6 s |
+| discussion (80 turns), open turns (~60%) | 6 bids + 1 speech each | 48 × (6 × ~4 s + ~30 s) ≈ 45 min |
+| discussion, forced replies (~40%) | 1 speech each | 32 × ~30 s ≈ 15 min |
+| summaries | 5 | 5 × 20 s |
+| suspicion assessments | 28 | 28 × ~70 s ≈ 33 min |
+| accusations | 7 | 7 × ~80 s ≈ 9 min |
+| judge, informed | ≈ 15–20 | |
+| judge, blinded | ≤ 56 (8 per speaker) | |
 
-The share of forced turns (≈ 40% in the pilot) sets the discussion cost. With
-reasoning on, each call takes 15–35 s on the single-slot server.
+The bid time is an estimate until the pilot measures it; `llm_calls.jsonl` has the latency of
+every call.
 
 ## Files
 
@@ -112,8 +131,8 @@ mystery/llm.py         client, structured output, logging
 mystery/record.py      PublicRecord (entries, clues, summaries, render)
 mystery/prompts.py     assembles messages from prompts/*.md; one active-escalation table
 mystery/schemas.py     structured-output schemas with name enums
-mystery/agent.py       Agent: enter_round, introduce, take_turn, assess_suspicion, accuse
-mystery/turn_policy.py forced_addressee, choose_speaker
+mystery/agent.py       Agent: enter_round, introduce, bid, speak, assess_suspicion, accuse
+mystery/turn_policy.py forced_addressee, choose_speaker (pure; picks who gets the speaking call)
 mystery/text.py        utterance cleaning, address detection, disfluency count, saturation
 mystery/game.py        the steps above + event logging
 mystery/graph.py       LangGraph wiring

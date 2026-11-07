@@ -12,25 +12,34 @@ from mystery import prompts
 from mystery.config import RunConfig
 from mystery.llm import LLMClient, LLMError, Message
 from mystery.scenario import Scenario
-from mystery.schemas import accusation_schema, suspicion_schema, turn_schema
+from mystery.schemas import accusation_schema, bid_schema, speech_schema, suspicion_schema
 from mystery.text import clean_utterance
 
 
 @dataclass
-class TurnDecision:
+class BidDecision:
+    """An agent's bid for the floor (the cheap call)."""
     agent: str
     action: str
     importance: int
-    move: str
-    addressed_to: Optional[str]
-    suspects_raised: List[str]
-    utterance: str
-    private_note: str
-    forced: bool = False
+    intent: str = ""
     failed: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         return dict(self.__dict__)
+
+
+@dataclass
+class Speech:
+    """What an agent says when it has the floor, plus its private bookkeeping."""
+    agent: str
+    utterance: str
+    move: str = "reason"
+    addressed_to: Optional[str] = None
+    suspects_raised: List[str] = field(default_factory=list)
+    private_note: str = ""
+    forced: bool = False
+    failed: bool = False
 
 
 @dataclass
@@ -77,37 +86,43 @@ class Agent:
     def introduce(self) -> str:
         msgs = prompts.intro_messages(self.system_message, scenario=self.scenario, people=self.scenario.names)
         result = self.llm.text(msgs, kind="intro", agent=self.name, thinking=self.config.thinking.intro)
-        return clean_utterance(result.content, self.name)
+        return clean_utterance(result.content, self.name, self.scenario.address_aliases)
 
-    def take_turn(self, *, record_text: str, turn_in_round: int, spoke_this_round: int, spoke_recently: bool,
-                  forced_by: Optional[tuple[str, str]] = None, quiet_room: bool = False) -> TurnDecision:
-        msgs = prompts.turn_messages(
-            self.system_message, record_text=record_text, notes=self.notes[-self.config.private_notes_shown:],
-            round_num=self._round, max_rounds=self.max_rounds, turn_in_round=turn_in_round,
-            turns_per_round=self.config.conversations_per_round, people=self.scenario.names,
-            spoke_this_round=spoke_this_round, spoke_recently=spoke_recently, forced_by=forced_by,
-            quiet_room=quiet_room,
-        )
+    def _turn_view(self, record_text: str, turn_in_round: int) -> Dict[str, Any]:
+        return dict(record_text=record_text, notes=self.notes[-self.config.private_notes_shown:],
+                    round_num=self._round, max_rounds=self.max_rounds, turn_in_round=turn_in_round,
+                    turns_per_round=self.config.conversations_per_round, people=self.scenario.names)
+
+    def bid(self, *, record_text: str, turn_in_round: int, spoke_this_round: int,
+            spoke_recently: bool) -> BidDecision:
+        msgs = prompts.bid_messages(self.system_message, **self._turn_view(record_text, turn_in_round),
+                                    spoke_this_round=spoke_this_round, spoke_recently=spoke_recently)
         try:
-            out, _ = self.llm.structured(msgs, turn_schema(self.others), kind="turn", agent=self.name,
-                                         thinking=self.config.thinking.turn)
+            out, _ = self.llm.structured(msgs, bid_schema(), kind="bid", agent=self.name,
+                                         thinking=self.config.thinking.bid)
         except LLMError:
-            return TurnDecision(self.name, "listen", 0, "none", None, [], "", "",
-                                forced=bool(forced_by or quiet_room), failed=True)
-        utterance = clean_utterance(out.utterance, self.name)
-        action = out.action if utterance else "listen"
-        if (forced_by or quiet_room) and utterance:
-            action = "speak"
+            return BidDecision(self.name, "listen", 0, failed=True)
+        return BidDecision(self.name, out.action, out.importance,
+                           out.intent.strip() if out.action == "speak" else "")
+
+    def speak(self, *, record_text: str, turn_in_round: int, forced_by: Optional[tuple[str, str]] = None,
+              quiet_room: bool = False, intent: str = "") -> Speech:
+        msgs = prompts.speak_messages(self.system_message, **self._turn_view(record_text, turn_in_round),
+                                      forced_by=forced_by, quiet_room=quiet_room, intent=intent)
+        forced = bool(forced_by or quiet_room)
+        try:
+            out, _ = self.llm.structured(msgs, speech_schema(self.others), kind="speak", agent=self.name,
+                                         thinking=self.config.thinking.speak)
+        except LLMError:
+            return Speech(self.name, "", forced=forced, failed=True)
+        utterance = clean_utterance(out.utterance, self.name, self.scenario.address_aliases)
+        if not utterance:
+            return Speech(self.name, "", forced=forced, failed=True)
         if out.private_note:
             self.notes.append(out.private_note.strip())
-        return TurnDecision(
-            agent=self.name, action=action, importance=out.importance,
-            move=out.move if action == "speak" else "none",
-            addressed_to=out.addressed_to if action == "speak" else None,
-            suspects_raised=list(dict.fromkeys(out.suspects_raised)) if action == "speak" else [],
-            utterance=utterance if action == "speak" else "",
-            private_note=out.private_note, forced=bool(forced_by or quiet_room),
-        )
+        return Speech(agent=self.name, utterance=utterance, move=out.move, addressed_to=out.addressed_to,
+                      suspects_raised=list(dict.fromkeys(out.suspects_raised)),
+                      private_note=out.private_note, forced=forced)
 
     def assess_suspicion(self, *, record_text: str, round_num: int) -> Optional[dict]:
         msgs = prompts.suspicion_messages(

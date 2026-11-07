@@ -5,7 +5,7 @@ replicate) so experiment-level datasets are plain concatenations.
 
 utterances   one row per suspect utterance
 interactions one row per (utterance, target suspect) with any directed signal
-turns        one row per discussion/intro turn: how the speaker was chosen
+turns        one row per discussion turn: how the speaker was chosen (intros have no turn_decided event)
 suspicion    one row per (round, assessing agent, assessed suspect)
 accusations  one row per final vote
 judgments    one row per judged utterance and judge mode (informed / blinded)
@@ -21,6 +21,7 @@ import pandas as pd
 
 from mystery.events import read_events
 from mystery.record import GAME_MASTER
+from mystery.scenario import Scenario
 from mystery.text import count_disfluencies, mentions, question_count
 
 
@@ -36,6 +37,7 @@ def build_tables(run_dir: Path) -> Dict[str, pd.DataFrame]:
     started = next(e for e in events if e["type"] == "run_started")
     names: List[str] = started["suspects"]
     murderer: str = started["murderer"]
+    aliases = Scenario(manifest["config"]["scenario_path"]).address_aliases  # "the professor" -> Harold Chun
     rc = run_columns(manifest)
 
     utt_rows, inter_rows = [], []
@@ -56,7 +58,7 @@ def build_tables(run_dir: Path) -> Dict[str, pd.DataFrame]:
         })
         if e["round"] < 2:
             continue
-        mentioned = set(mentions(text, names, exclude=e["speaker"]))
+        mentioned = set(mentions(text, names, aliases, exclude=e["speaker"]))
         for target in names:
             if target == e["speaker"]:
                 continue

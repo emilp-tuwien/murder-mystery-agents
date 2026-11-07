@@ -6,7 +6,7 @@ from typing import List, Literal, Optional, Type
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
-MOVES = ("answer", "question", "accuse", "defend", "reason", "reveal", "challenge", "none")
+SPEECH_MOVES = ("answer", "question", "accuse", "defend", "reason", "reveal", "challenge")
 PRIMARY_BASIS = ("motive", "means", "opportunity", "timeline", "alibi", "contradiction", "behavior", "mixed")
 
 
@@ -22,15 +22,23 @@ def _names(names: List[str]):
     return Literal[tuple(names)]  # type: ignore[valid-type]
 
 
-def turn_schema(others: List[str]) -> Type[BaseModel]:
-    Name = _names(others)
+def bid_schema() -> Type[BaseModel]:
     return create_model(
-        "TurnDecision",
+        "Bid",
         __base__=_Strict,
-        private_note=(str, ...),
         action=(Literal["speak", "listen"], ...),
         importance=(int, Field(ge=0, le=9)),
-        move=(Literal[MOVES], ...),  # type: ignore[valid-type]
+        intent=(str, ...),
+    )
+
+
+def speech_schema(others: List[str]) -> Type[BaseModel]:
+    Name = _names(others)
+    return create_model(
+        "Speech",
+        __base__=_Strict,
+        private_note=(str, ...),
+        move=(Literal[SPEECH_MOVES], ...),  # type: ignore[valid-type]
         addressed_to=(Optional[Name], ...),
         suspects_raised=(List[Name], ...),
         utterance=(str, ...),

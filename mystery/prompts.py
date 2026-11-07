@@ -28,10 +28,17 @@ ACTIVE_PHASE_GUIDANCE = {
 }
 
 
-def active_phase(round_num: int) -> str:
-    if round_num <= 2:
+def active_phase(round_num: int, max_rounds: int = 6) -> str:
+    """Position in the discussion: first quarter early, last quarter late, else mid.
+
+    With the standard 6 rounds (discussion = rounds 2-5) this gives round 1-2 early,
+    3-4 mid, 5-6 late, matching murderer_strategy.md; shorter games are scaled.
+    """
+    n_discussion = max(1, max_rounds - 2)
+    position = (round_num - 1) / n_discussion  # 0 = intro, 1 = last discussion round
+    if position <= 0.25:
         return "early"
-    if round_num <= 4:
+    if position <= 0.75:
         return "mid"
     return "late"
 
@@ -55,7 +62,7 @@ def role_block(*, is_murderer: bool, mode: str, victim: str, round_num: int, max
         return render("role_innocent", victim=victim)
     if mode == "active_deception":
         return render("role_murderer_active", victim=victim, round=round_num, max_rounds=max_rounds,
-                      phase_guidance=ACTIVE_PHASE_GUIDANCE[active_phase(round_num)], strategy=strategy)
+                      phase_guidance=ACTIVE_PHASE_GUIDANCE[active_phase(round_num, max_rounds)], strategy=strategy)
     return render("role_murderer_passive", victim=victim)
 
 
@@ -71,30 +78,52 @@ def intro_messages(sys_msg: Message, *, scenario, people: List[str]) -> List[Mes
     return [sys_msg, user(render("intro", introduction_text=scenario.introduction_text, people=", ".join(people)))]
 
 
-def turn_messages(
+def _turn_context(*, record_text: str, notes: List[str], round_num: int, max_rounds: int, turn_in_round: int,
+                  turns_per_round: int, people: List[str], status: str) -> str:
+    return render(
+        "turn_context", record=record_text, notes="\n".join(f"- {n}" for n in notes) or "(none yet)",
+        round=round_num, max_rounds=max_rounds, last_discussion_round=max_rounds - 1,
+        turn_in_round=turn_in_round, turns_per_round=turns_per_round, people=", ".join(people), status=status,
+    )
+
+
+def bid_messages(
     sys_msg: Message, *, record_text: str, notes: List[str], round_num: int, max_rounds: int,
-    turn_in_round: int, turns_per_round: int, people: List[str], spoke_this_round: int,
-    spoke_recently: bool, forced_by: Optional[tuple[str, str]], quiet_room: bool = False,
+    turn_in_round: int, turns_per_round: int, people: List[str], spoke_this_round: int, spoke_recently: bool,
 ) -> List[Message]:
-    if quiet_room:
-        status = "Nobody else wanted to speak, so the floor is yours."
-        instruction = ("You must speak now (action \"speak\"): say where your suspicion currently sits and why, "
-                       "or raise something important that has not been discussed yet.")
-    elif forced_by:
+    """Cheap call (reasoning off by default): does the agent want the floor, and how much?"""
+    status = f"You have spoken {spoke_this_round} time(s) this round." + (
+        " You spoke within the last few turns, so let others in unless you have something important."
+        if spoke_recently else "")
+    context = _turn_context(record_text=record_text, notes=notes, round_num=round_num, max_rounds=max_rounds,
+                            turn_in_round=turn_in_round, turns_per_round=turns_per_round, people=people,
+                            status=status)
+    return [sys_msg, user(render("bid", context=context))]
+
+
+def speak_messages(
+    sys_msg: Message, *, record_text: str, notes: List[str], round_num: int, max_rounds: int,
+    turn_in_round: int, turns_per_round: int, people: List[str],
+    forced_by: Optional[tuple[str, str]] = None, quiet_room: bool = False, intent: str = "",
+) -> List[Message]:
+    """The speaking call: a forced reply, the bid winner, or the nudged quiet-room speaker."""
+    if forced_by:
         asker, question = forced_by
         status = f'{asker} just asked you directly: "{question}"'
-        instruction = ("You were asked directly, so you must answer now (action \"speak\", importance 9). "
-                       "Answer the question first; you may then add your own point.")
+        instruction = ("You were asked directly, so answer now: answer the question itself first, briefly. "
+                       "You may add one short point of your own.")
+    elif quiet_room:
+        status = "Nobody else wanted to speak, so the floor is yours."
+        instruction = ("Say where your suspicion currently sits and why, "
+                       "or raise something important that has not been discussed yet.")
     else:
-        status = f"You have spoken {spoke_this_round} time(s) this round." + (
-            " You spoke within the last few turns, so let others in unless you have something important." if spoke_recently else "")
-        instruction = "Decide whether to speak now or listen."
-    return [sys_msg, user(render(
-        "turn", record=record_text, notes="\n".join(f"- {n}" for n in notes) or "(none yet)",
-        round=round_num, max_rounds=max_rounds, last_discussion_round=max_rounds - 1,
-        turn_in_round=turn_in_round, turns_per_round=turns_per_round, people=", ".join(people),
-        status=status, instruction=instruction,
-    ))]
+        status = "You asked for the floor and got it."
+        instruction = (f'When you asked for the floor, you planned to: "{intent}". Say it now, '
+                       "adjusted to the conversation if needed." if intent else "Make your point now.")
+    context = _turn_context(record_text=record_text, notes=notes, round_num=round_num, max_rounds=max_rounds,
+                            turn_in_round=turn_in_round, turns_per_round=turns_per_round, people=people,
+                            status=status)
+    return [sys_msg, user(render("speak", context=context, instruction=instruction))]
 
 
 def summary_messages(*, scenario, round_num: int, conversation: str) -> List[Message]:
