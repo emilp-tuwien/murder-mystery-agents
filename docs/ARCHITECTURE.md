@@ -13,7 +13,7 @@ START -> start_round -+-> intro_turn ------(all 7 introduced)----> end_round -->
 | `start_round` | Round number +1; each agent's system prompt rebuilt (private knowledge for this round, role block); Game Master announcement; scheduled clues revealed | 0 |
 | `intro_turn` (round 1) | Agents introduce themselves in the scenario's fixed order | 1 |
 | `discussion_turn` (rounds 2..max-1) | One turn: a forced reply, or a cheap bid by everyone except the last speaker followed by one speaking call by the winner (see turn policy) | 1 (forced) or 6 bids + 1 |
-| `end_round` | Game Master summary of the round; from round 2, each agent's private suspicion assessment | 1 + 7 |
+| `end_round` | Game Master summary of the round (it sees the clue texts, so clue facts are never attributed to a speaker; no commentary); from round 2, each agent's private suspicion assessment | 1 + 7 |
 | `accusation` (last round) | Each agent accuses one of the other six; verdict = unique plurality (a tie gives no verdict) | 7 |
 
 All state lives in the `Game` object. The LangGraph state only counts steps.
