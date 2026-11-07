@@ -186,7 +186,8 @@ class Game:
         conversation = self.record.render_round(self.round)
         try:
             out, _ = self.llm.structured(prompts.summary_messages(scenario=self.scenario, round_num=self.round,
-                                                                  conversation=conversation),
+                                                                  conversation=conversation,
+                                                                  clues=self.record.render_clues()),
                                          RoundSummary, kind="summary", agent=GAME_MASTER,
                                          thinking=self.cfg.thinking.summary)
             bullets = out.bullets

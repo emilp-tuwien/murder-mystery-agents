@@ -108,7 +108,8 @@ class Agent:
     def speak(self, *, record_text: str, turn_in_round: int, forced_by: Optional[tuple[str, str]] = None,
               quiet_room: bool = False, intent: str = "") -> Speech:
         msgs = prompts.speak_messages(self.system_message, **self._turn_view(record_text, turn_in_round),
-                                      forced_by=forced_by, quiet_room=quiet_room, intent=intent)
+                                      forced_by=forced_by, quiet_room=quiet_room, intent=intent,
+                                      is_murderer=self.is_murderer)
         forced = bool(forced_by or quiet_room)
         try:
             out, _ = self.llm.structured(msgs, speech_schema(self.others), kind="speak", agent=self.name,

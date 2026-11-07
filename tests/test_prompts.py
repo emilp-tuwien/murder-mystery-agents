@@ -108,3 +108,30 @@ def test_speech_prompt_asks_for_short_turns():
     from mystery.prompts import TEMPLATE_DIR
     speak = (TEMPLATE_DIR / "speak.md").read_text()
     assert "ONE point per turn" in speak and "end your turn with it" in speak
+
+
+def test_truthfulness_rule_only_for_innocents_and_same_in_both_conditions(scenario, make_config):
+    from mystery import prompts
+    view = dict(record_text="", notes=[], round_num=3, max_rounds=6, turn_in_round=1, turns_per_round=20,
+                people=scenario.names, intent="ask Tim")
+    texts = {}
+    for mode in ("passive_concealment", "active_deception"):
+        for name, a in agents(scenario, make_config, mode, 3).items():
+            texts[(mode, name)] = prompts.speak_messages(a.system_message, **view,
+                                                         is_murderer=a.is_murderer)[-1]["content"]
+    for name in scenario.names:
+        rule_present = "truthfulness:" in texts[("active_deception", name)]
+        assert rule_present == (name != scenario.murderer)
+        if name != scenario.murderer:
+            assert texts[("active_deception", name)] == texts[("passive_concealment", name)]
+
+
+def test_summary_sees_clues_and_forbids_commentary(scenario):
+    from mystery import prompts
+    clue = scenario.clues[1]
+    rec = PublicRecord()
+    rec.reveal_clue(0, 2, clue)
+    msgs = prompts.summary_messages(scenario=scenario, round_num=2, conversation="Bobby: hi",
+                                    clues=rec.render_clues())
+    text = msgs[-1]["content"]
+    assert clue.body in text and "never call a claim uncorroborated" in text
