@@ -26,10 +26,33 @@ def bid_schema() -> Type[BaseModel]:
     return create_model(
         "Bid",
         __base__=_Strict,
-        action=(Literal["speak", "listen"], ...),
         importance=(int, Field(ge=0, le=9)),
+        action=(Literal["speak", "listen"], ...),
         intent=(str, ...),
     )
+
+
+# The bid is read as an expected value: the answer is prefilled up to the digit, so the
+# first generated token IS the importance digit and its probabilities come back with it.
+BID_PREFILL = '{"importance": '
+BID_GRAMMAR = r'''root ::= [0-9] ", \"action\": \"" ("speak" | "listen") "\", \"intent\": \"" [^"\\\n]{0,240} "\"}"'''
+
+
+def expected_digit(probs, fallback: float) -> tuple[float, list]:
+    """Probability-weighted mean of the digits 0-9 among the first token's alternatives.
+
+    Returns (expected value, [p0..p9] renormalised over digits). Without probabilities
+    (fake transport, or a server that sends none) it falls back to the sampled digit."""
+    dist = [0.0] * 10
+    for token, p in (probs or {}).items():
+        t = token.strip()
+        if len(t) == 1 and t.isdigit():
+            dist[int(t)] += p
+    total = sum(dist)
+    if total <= 0:
+        return float(fallback), []
+    dist = [round(p / total, 4) for p in dist]
+    return round(sum(i * p for i, p in enumerate(dist)), 3), dist
 
 
 def speech_schema(others: List[str]) -> Type[BaseModel]:

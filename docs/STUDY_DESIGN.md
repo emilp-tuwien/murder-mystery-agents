@@ -35,8 +35,9 @@ not pair them in any meaningful way.
 - model: the local Qwen3.8-27B, temperature 0.7, reasoning mode on for every call that produces
   speech or a measurement (intro, speech, summary, suspicion, accusation, judge) and off for the
   cheap bid for the floor (`thinking.bid: false`);
-- `prompt_version: thesis-v5.3`, `memory_version: public-record-v1`,
-  `turn_policy_version: bid-then-speak-v1`.
+- `prompt_version: thesis-v5.4`, `memory_version: public-record-v1`,
+  `turn_policy_version: bid-ev-then-speak-v1` (bids scored as the expected value of the
+  importance digit, see ARCHITECTURE.md); the murderer makes no private suspicion assessment.
 
 Any change to a prompt, memory or turn-policy file must bump the matching version
 in the configs. Never mix versions within one analysis.
@@ -81,7 +82,7 @@ would be a selection effect of its own.
 
 ## Run counts
 
-With cheap bids, a full game is estimated at about 1.5–2 h on the single-slot local server
+With cheap bids, a full game took 108 min in the thesis-v5.2 pilot on the single-slot local server
 (the thesis-v4 design, where every bidder wrote a reasoned utterance, took about 3.5 h). The pilot
 measures the actual figure: see `wallclock_s` in `dataset/runs.csv`.
 

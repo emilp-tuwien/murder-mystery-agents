@@ -114,7 +114,9 @@ def _rq3(acc: pd.DataFrame, verdict: Dict[str, Any] | None, murderer: str) -> Di
         "rq3_innocent_correct": int(inn["correct"].astype(bool).sum()),
         "rq3_innocent_accuracy": inn["correct"].astype(bool).mean() if len(inn) else None,
         "rq3_mean_confidence": acc["confidence"].mean(),
-        "rq3_aligned_with_private_top": acc["aligned_with_private_top"].astype(bool).mean(),
+        # innocents only: the murderer has no private suspicion record since thesis-v5.4
+        "rq3_aligned_with_private_top": (inn["aligned_with_private_top"].dropna().astype(bool).mean()
+                                         if inn["aligned_with_private_top"].notna().any() else None),
     }
 
 

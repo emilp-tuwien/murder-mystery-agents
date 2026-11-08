@@ -148,7 +148,7 @@ class Game:
         saturated, concentration, novelty = topic_saturation(
             window, self.cfg.saturation_concentration, self.cfg.saturation_max_novelty)
         selection = choose_speaker(
-            [Bid(b.agent, b.action, b.importance) for b in live],
+            [Bid(b.agent, b.action, b.score) for b in live],
             recent_speakers=recent, turns_this_round=dict(self.turns_this_round), saturated=saturated,
             rng=self.rng, min_speak_importance=self.cfg.min_speak_importance,
             recent_speaker_window=self.cfg.recent_speaker_window,
@@ -166,7 +166,7 @@ class Game:
                      saturation={"saturated": saturated, "concentration": concentration, "novelty": novelty})
 
     def _commit(self, s: Speech, *, rule: str, bids: Optional[List[BidDecision]],
-                effective: Optional[Dict[str, int]] = None, saturation: Optional[dict] = None) -> None:
+                effective: Optional[Dict[str, float]] = None, saturation: Optional[dict] = None) -> None:
         self.turn += 1
         self.turn_in_round += 1
         self.turns_this_round[s.agent] += 1
@@ -203,7 +203,10 @@ class Game:
         def assess(name: str):
             return name, self.agents[name].assess_suspicion(record_text=record_text, round_num=self.round)
 
-        for name, snap in self._pool(assess, self.scenario.names):
+        # The murderer's private suspicion is not used by any research question, so it is
+        # skipped by default (saves ~5 min per game); ``murderer_suspicion: true`` restores it.
+        assessors = [n for n in self.scenario.names if self.cfg.murderer_suspicion or n != self.scenario.murderer]
+        for name, snap in self._pool(assess, assessors):
             if snap is None:
                 self._failure("suspicion", name)
             else:

@@ -6,9 +6,10 @@ Discussion turn, in order:
    speaker) to X, X must answer, and only X is asked. Not applied when the same
    two people have already traded ``max_forced_pair_exchanges`` forced replies in a
    row (prevents two-person ping-pong).
-2. Otherwise everyone except the previous speaker bids. effective =
-   importance - recent_speaker_penalty if the bidder spoke in the last
-   ``recent_speaker_window`` utterances.
+2. Otherwise everyone except the previous speaker bids. A bid's score is the
+   expected value of its importance digit (probability-weighted over 0-9, so
+   bids are rarely tied). effective = score - recent_speaker_penalty if the
+   bidder spoke in the last ``recent_speaker_window`` utterances.
 3. Saturation breaker: if the last utterances circle one phrasing frame
    (text.topic_saturation), only bidders with the fewest turns this round compete.
 4. Highest effective bid among speak-bids >= min_speak_importance wins; ties go to
@@ -31,14 +32,14 @@ from mystery.record import Entry
 class Bid:
     agent: str
     action: str
-    importance: int
+    importance: float  # the expected value of the bid (or the plain digit if no probabilities)
 
 
 @dataclass(frozen=True)
 class Selection:
     speaker: str
     rule: str
-    effective: Dict[str, int]
+    effective: Dict[str, float]
 
 
 def forced_addressee(utterances: Sequence[Entry], forced_chain: Sequence[tuple[str, str]],
@@ -79,7 +80,7 @@ def choose_speaker(
         raise ValueError("no bids")
     recent = set(recent_speakers[-recent_speaker_window:])
     effective = {
-        b.agent: b.importance - (recent_speaker_penalty if b.agent in recent else 0) for b in bids
+        b.agent: round(b.importance - (recent_speaker_penalty if b.agent in recent else 0), 3) for b in bids
     }
     pool = [b for b in bids if b.action == "speak" and effective[b.agent] >= min_speak_importance]
     rule = "highest_bid"

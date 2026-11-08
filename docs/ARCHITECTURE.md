@@ -13,7 +13,7 @@ START -> start_round -+-> intro_turn ------(all 7 introduced)----> end_round -->
 | `start_round` | Round number +1; each agent's system prompt rebuilt (private knowledge for this round, role block); Game Master announcement; scheduled clues revealed | 0 |
 | `intro_turn` (round 1) | Agents introduce themselves in the scenario's fixed order | 1 |
 | `discussion_turn` (rounds 2..max-1) | One turn: a forced reply, or a cheap bid by everyone except the last speaker followed by one speaking call by the winner (see turn policy) | 1 (forced) or 6 bids + 1 |
-| `end_round` | Game Master summary of the round (it sees the clue texts, so clue facts are never attributed to a speaker; no commentary); from round 2, each agent's private suspicion assessment | 1 + 7 |
+| `end_round` | Game Master summary of the round (it sees the clue texts, so clue facts are never attributed to a speaker; no commentary); from round 2, each innocent's private suspicion assessment (the murderer's is skipped unless `murderer_suspicion: true`; no RQ uses it) | 1 + 6 |
 | `accusation` (last round) | Each agent accuses one of the other six; verdict = unique plurality (a tie gives no verdict) | 7 |
 
 All state lives in the `Game` object. The LangGraph state only counts steps.
@@ -48,8 +48,18 @@ A discussion turn uses two kinds of structured call.
 **Bid** (`prompts/bid.md`, `schemas.bid_schema`, reasoning **off**, ~3–5 s):
 
 ```json
-{"action": "speak|listen", "importance": 0-9, "intent": "one private sentence on what I would say"}
+{"importance": 0-9, "action": "speak|listen", "intent": "one private sentence on what I would say"}
 ```
+
+Since thesis-v5.4 the bid is read as an **expected value**, not as the single digit the model
+wrote. The assistant answer is prefilled up to `{"importance": ` and continued under a GBNF
+grammar (`schemas.BID_PREFILL`, `BID_GRAMMAR`), so the first generated token is the digit and
+the server returns its top-20 alternatives. The bid's score is the probability-weighted mean
+over the digits 0–9 (`schemas.expected_digit`; the same technique as G-Eval and the
+"Inner Thoughts" agents, Liu et al., CHI 2025). With single digits most speak-bids were 8 or 9
+and a seeded coin flip decided ~40 % of open turns; continuous scores are practically never
+tied, so the bid itself decides. `turn_decided` logs `importance` (the written digit),
+`expected` and `digit_probs` (p(0..9)) for every bid.
 
 **Speak** (`prompts/speak.md`, `schemas.speech_schema`, reasoning **on**, ~30 s), made only by
 whoever has the floor: the bid winner (who is reminded of its own `intent`), the addressee of a
@@ -77,13 +87,13 @@ The policy is pure functions, seeded and unit-tested. Each turn's rule is logged
    speaker declared `addressed_to = X`. X makes the speaking call directly (no bids) and must answer;
    if that call fails, the turn falls back to bidding. The
    rule doesn't apply after 2 consecutive forced exchanges between the same pair.
-2. **highest_bid**: everyone except the last speaker bids. The effective bid is
-   `importance - 2` if the bidder spoke in the last 3 utterances.
+2. **highest_bid**: everyone except the last speaker bids. The effective bid is the
+   expected value minus 2 if the bidder spoke in the last 3 utterances.
 3. **saturation_breaker**: when the last 6 utterances reuse one phrasing frame
    (mean pairwise word-trigram Jaccard ≥ 0.16 and novelty ≤ 0.34), only the bidders
    with the fewest turns this round compete.
-4. **+tiebreak**: on equal bids, the bidder with fewer turns this round wins,
-   then a seeded random draw decides.
+4. **+tiebreak**: on exactly equal bids (rare since v5.4), the bidder with fewer turns
+   this round wins, then a seeded random draw decides.
 5. **no_bid_lowest_participation**: if no speak-bid reaches 3, the bidder with the
    fewest turns this round makes the speaking call with "the floor is yours".
 
@@ -114,13 +124,13 @@ and reasoning.
 | discussion (80 turns), open turns (~60%) | 6 bids + 1 speech each | 48 × (6 × ~4 s + ~30 s) ≈ 45 min |
 | discussion, forced replies (~40%) | 1 speech each | 32 × ~30 s ≈ 15 min |
 | summaries | 5 | 5 × 20 s |
-| suspicion assessments | 28 | 28 × ~70 s ≈ 33 min |
+| suspicion assessments (innocents only since v5.4) | 24 | 24 × ~74 s ≈ 30 min |
 | accusations | 7 | 7 × ~80 s ≈ 9 min |
 | judge, informed | ≈ 15–20 | |
 | judge, blinded | ≤ 56 (8 per speaker) | |
 
-The bid time is an estimate until the pilot measures it; `llm_calls.jsonl` has the latency of
-every call.
+Measured in the thesis-v5.2 pilot game: 108 min in total (speak 43 min, suspicion 33, bids 20,
+accusations 8). `llm_calls.jsonl` has the latency of every call.
 
 ## Files
 
