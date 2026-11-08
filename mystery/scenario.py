@@ -78,6 +78,7 @@ class Scenario:
         self.victim_status_line: str = data["victim_status_line"]
         self.introduction_text: str = data.get("introduction_text", "")
         self.investigation_goal: str = data["investigation_goal"]
+        self.shared_facts: List[str] = data.get("shared_facts", [])  # known to everyone, every role
         self.accusation_question: str = data["accusation_question"]
         self.suspects: List[Suspect] = [Suspect(s["name"], s["slug"]) for s in data["suspects"]]
         self.address_aliases: Dict[str, List[str]] = data.get("address_aliases", {})

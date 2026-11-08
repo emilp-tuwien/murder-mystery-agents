@@ -7,6 +7,10 @@
   "victim_status_line": "Rick Martin has been found DEAD in the bathroom.",
   "introduction_text": "What started as a casual post-party gathering has turned into a homicide investigation among business-school colleagues, lovers, creditors, and one dangerous outsider.",
   "investigation_goal": "Figure out who killed Rick Martin.",
+  "shared_facts": [
+    "The party tonight was an office party at the department building, where Rick's office is (upstairs from the party).",
+    "Rick's apartment, where his body was found, is in a different building. Everyone came from the party to the apartment; how long that takes is known only if your own knowledge says so."
+  ],
   "accusation_question": "Who killed Rick Martin?",
   "suspects": [
     {
