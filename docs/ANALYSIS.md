@@ -46,7 +46,7 @@ Human validation (`analysis/human_validation.py`):
 |---|---|
 | `utterances` | utterance: text, length, move, declared and regex addressee, suspects raised, question and disfluency counts, selection rule |
 | `interactions` | utterance × target with any signal: addressed, question, suspicion_raised, accusation, challenge, mentioned |
-| `turns` | turn: selection rule, number of bidders, highest bid, saturation, murderer's bid |
+| `turns` | turn: selection rule, number of bidders, highest bid, saturation, murderer's bid (bids are expected values since thesis-v5.4) |
 | `suspicion` | round × assessing agent × suspect: score, confidence, rank, top suspect |
 | `accusations` | vote: accused, correct, confidence, basis, whether it matches the voter's last private top suspect |
 | `judgments`, `labels` | judged utterance (per pass), and valid label |
@@ -73,7 +73,7 @@ Human validation (`analysis/human_validation.py`):
   - `rq3_solved` (unique plurality on the murderer), `rq3_tied`;
   - `rq3_murderer_vote_share`;
   - `rq3_innocent_accuracy`;
-  - `rq3_aligned_with_private_top`.
+  - `rq3_aligned_with_private_top` (innocent voters only).
 - **Process:**
   - wall-clock time, calls, tokens, LLM failures;
   - mean utterance length in words (`mean_utterance_words`; the speak prompt asks for 1–3 sentences);

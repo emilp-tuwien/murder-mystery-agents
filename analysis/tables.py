@@ -85,9 +85,9 @@ def build_tables(run_dir: Path) -> Dict[str, pd.DataFrame]:
             **rc, "turn": e["turn"], "round": e["round"], "speaker": e["speaker"],
             "speaker_is_murderer": e["speaker"] == murderer, "selection_rule": e["selection_rule"],
             "n_bidders": len(bids), "n_speak_bids": sum(1 for b in bids if b["action"] == "speak"),
-            "max_importance": max((b["importance"] for b in bids), default=None),
+            "max_importance": max((_bid_score(b) for b in bids), default=None),
             "saturated": (e.get("saturation") or {}).get("saturated"),
-            "murderer_bid": next((b["importance"] for b in bids if b["agent"] == murderer), None),
+            "murderer_bid": next((_bid_score(b) for b in bids if b["agent"] == murderer), None),
         })
 
     sus_rows = []
@@ -117,7 +117,8 @@ def build_tables(run_dir: Path) -> Dict[str, pd.DataFrame]:
             **rc, "agent": e["agent"], "agent_is_murderer": e["agent"] == murderer, "accused": e["accused"],
             "correct": e["accused"] == murderer, "confidence": e["confidence"], "primary_basis": e["primary_basis"],
             "n_evidence_items": len(e["evidence_items"]), "last_private_top": last_top.get(e["agent"]),
-            "aligned_with_private_top": last_top.get(e["agent"]) == e["accused"],
+            "aligned_with_private_top": (None if last_top.get(e["agent"]) is None
+                                         else last_top.get(e["agent"]) == e["accused"]),
             "reasoning": e["reasoning"],
         })
 
@@ -146,3 +147,8 @@ def build_tables(run_dir: Path) -> Dict[str, pd.DataFrame]:
 def write_tables(run_dir: Path, tables: Dict[str, pd.DataFrame]) -> None:
     for name, df in tables.items():
         df.to_csv(run_dir / f"{name}.csv", index=False)
+
+
+def _bid_score(b: dict) -> float:
+    """Expected value of the bid (thesis-v5.4+); the plain digit for older runs."""
+    return b["importance"] if b.get("expected") is None else b["expected"]

@@ -98,12 +98,14 @@ class Console:
                 if d.get("failed"):
                     self._p(f"     {d['agent']:<20} (failed)")
                     continue
-                imp = max(0, min(9, int(d.get("importance", 0))))
+                score = d.get("expected")
+                score = float(d.get("importance", 0)) if score is None else float(score)
+                bar = max(0, min(9, round(score)))
                 act = "SPEAK " if d.get("action") == "speak" else "listen"
                 eff = effective.get(d["agent"])
-                eff_s = f"  → {eff}" if eff is not None and eff != imp else ""
+                eff_s = f"  → {eff:.1f}" if eff is not None and abs(eff - score) > 1e-6 else ""
                 intent = f"  “{d['intent']}”" if d.get("intent") else ""
-                self._p(f"     {d['agent']:<20} {act} [{'█' * imp}{'░' * (9 - imp)}] {imp}/9{eff_s}{intent}")
+                self._p(f"     {d['agent']:<20} {act} [{'█' * bar}{'░' * (9 - bar)}] {score:.1f}/9{eff_s}{intent}")
         self._p(f"   ▶ {e['speaker']}  ({e.get('selection_rule')})")
         if e.get("speaker_note"):
             self._wrapped(f"💭 {e['speaker_note']}", indent="     ")

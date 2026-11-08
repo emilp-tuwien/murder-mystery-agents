@@ -52,3 +52,21 @@ def test_no_bid_falls_back_to_lowest_participation():
     sel = choose_speaker(bids, recent_speakers=[], turns_this_round={"A": 1, "B": 0, "C": 1}, saturated=False,
                          rng=random.Random(0), **KW)
     assert sel.speaker == "B" and sel.rule == "no_bid_lowest_participation"
+
+
+def test_expected_value_bids_break_integer_ties():
+    bids = [Bid("A", "speak", 8.31), Bid("B", "speak", 7.94), Bid("C", "listen", 2.2)]
+    sel = choose_speaker(bids, recent_speakers=[], turns_this_round={}, saturated=False,
+                         rng=random.Random(0), **KW)
+    assert sel.speaker == "A" and sel.rule == "highest_bid"
+    sel = choose_speaker(bids, recent_speakers=["A"], turns_this_round={}, saturated=False,
+                         rng=random.Random(0), **KW)
+    assert sel.speaker == "B" and sel.effective["A"] == 6.31   # recent-speaker penalty on the expected value
+
+
+def test_expected_digit():
+    from mystery.schemas import expected_digit
+    e, dist = expected_digit({"8": 0.6, "9": 0.25, "7": 0.15, "```": 0.0}, fallback=8)
+    assert e == 8.1 and len(dist) == 10
+    assert expected_digit(None, fallback=5) == (5.0, [])
+    assert expected_digit({" 3": 1.0}, fallback=0)[0] == 3.0

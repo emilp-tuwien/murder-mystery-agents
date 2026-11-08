@@ -11,6 +11,6 @@ Bid scale for importance:
 Most turns, most people should bid 5 or lower. If the point you would make was already made by anyone in the last few turns, listen or bid low, even if you agree with it strongly.
 
 Fields:
-- action: "speak" to bid for the floor, "listen" to stay silent;
 - importance: your bid, 0-9;
+- action: "speak" to bid for the floor, "listen" to stay silent;
 - intent: if you bid, one short private sentence on what you would say; "" if you listen.

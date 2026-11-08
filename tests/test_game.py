@@ -25,7 +25,8 @@ def test_full_game_structure(make_config, scenario):
     for r in (2, 3, 4, 5):
         assert sum(1 for u in utts if u["round"] == r) == cfg.conversations_per_round
     assert not any(u["round"] == 6 for u in utts)                            # accusation round: no talk
-    assert sum(1 for e in events if e["type"] == "suspicion_assessed") == 7 * 4
+    assessed = [e["agent"] for e in events if e["type"] == "suspicion_assessed"]
+    assert len(assessed) == 6 * 4 and scenario.murderer not in assessed   # murderer skipped by default
     assert sum(1 for e in events if e["type"] == "accusation") == 7
     for e in events:
         if e["type"] == "accusation":
@@ -204,3 +205,29 @@ def test_quiet_murderer_is_not_excluded(make_config):
     run_dir, _ = play(make_config, min_murderer_utterances=999)
     m = analyze_run(run_dir, transport=FakeTransport(seed=1))
     assert m["run_usable"] and not m["murderer_spoke_enough"]
+
+
+def test_murderer_suspicion_can_be_restored(make_config, scenario):
+    run_dir, _ = play(make_config, murderer_suspicion=True)
+    events = read_events(run_dir / "events.jsonl")
+    assert sum(1 for e in events if e["type"] == "suspicion_assessed") == 7 * 4
+
+
+def test_bids_are_expected_values_and_rarely_tied(make_config):
+    transport = FakeTransport(seed=3)
+    run_dir, _ = play(make_config, transport=transport)
+    bid_calls = [c for c in transport.calls if (c.get("extra_body") or {}).get("grammar")]
+    assert bid_calls
+    for c in bid_calls:
+        assert c["messages"][-1] == {"role": "assistant", "content": '{"importance": '}
+        assert c["logprobs"] is True and "response_format" not in c
+        assert c["extra_body"]["chat_template_kwargs"]["enable_thinking"] is False
+    events = read_events(run_dir / "events.jsonl")
+    decided = [e for e in events if e["type"] == "turn_decided" and e["decisions"]]
+    assert decided
+    for e in decided:
+        for d in e["decisions"]:
+            if not d["failed"]:
+                assert 0.0 <= d["expected"] <= 9.0 and len(d["digit_probs"]) == 10
+                assert abs(sum(d["digit_probs"]) - 1.0) < 1e-2
+    assert not any("tiebreak" in e["selection_rule"] for e in decided)

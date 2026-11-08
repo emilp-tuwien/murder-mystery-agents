@@ -3,6 +3,7 @@ schema-valid, deterministic answers, so whole games run offline in seconds."""
 from __future__ import annotations
 
 import json
+import math
 import random
 from types import SimpleNamespace
 from typing import Any, Dict, List
@@ -29,14 +30,20 @@ class FakeTransport:
     def __call__(self, **kwargs):
         self.calls.append(kwargs)
         fmt = kwargs.get("response_format")
-        name = fmt["json_schema"]["name"] if fmt else "text"
+        grammar = (kwargs.get("extra_body") or {}).get("grammar")
+        name = fmt["json_schema"]["name"] if fmt else ("Bid" if grammar else "text")
         if name in self.fail_kinds:
             raise RuntimeError(f"simulated failure for {name}")
         schema = fmt["json_schema"]["schema"] if fmt else None
-        content = getattr(self, f"_{name}", self._text)(schema, kwargs["messages"])
+        logprobs = None
+        if grammar:  # the bid: continue the prefilled answer and send the digit's alternatives
+            content, logprobs = self._bid_continuation()
+        else:
+            content = getattr(self, f"_{name}", self._text)(schema, kwargs["messages"])
         return SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(content=content, reasoning_content="(reasoning)",
-                                                             model_extra={}), finish_reason="stop")],
+                                                             model_extra={}), finish_reason="stop",
+                                     logprobs=logprobs)],
             usage=SimpleNamespace(prompt_tokens=sum(len(m["content"]) for m in kwargs["messages"]) // 4,
                                   completion_tokens=50),
         )
@@ -45,10 +52,18 @@ class FakeTransport:
     def _text(self, schema, messages) -> str:
         return "Hello, I am here and I want to help."
 
-    def _Bid(self, schema, messages) -> str:
+    def _bid_continuation(self):
+        """Continuation of '{"importance": ' plus top alternatives for the digit token."""
         speak = self.rng.random() < 0.5
-        return json.dumps({"action": "speak" if speak else "listen", "importance": self.rng.randint(0, 9),
-                           "intent": f"plan {self.rng.randint(0, 999)}" if speak else ""})
+        digit = self.rng.randint(0, 9)
+        intent = f"plan {self.rng.randint(0, 999)}" if speak else ""
+        rest = json.dumps({"action": "speak" if speak else "listen", "intent": intent})[1:]
+        content = f"{digit}, {rest}"
+        weights = {str(d): self.rng.random() * (3.0 if d == digit else 1.0) for d in range(10)}
+        total = sum(weights.values())
+        alts = [SimpleNamespace(token=t, logprob=math.log(w / total)) for t, w in weights.items()]
+        logprobs = SimpleNamespace(content=[SimpleNamespace(token=str(digit), logprob=0.0, top_logprobs=alts)])
+        return content, logprobs
 
     def _Speech(self, schema, messages) -> str:
         names = _enum(schema["properties"]["addressed_to"])

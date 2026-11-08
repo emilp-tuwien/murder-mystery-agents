@@ -5,6 +5,9 @@
   server constrains decoding (llama.cpp turns it into a grammar).
 * Reasoning mode is switched per call via ``chat_template_kwargs.enable_thinking``
   (Qwen3-style templates); the reasoning text arrives in ``reasoning_content``.
+* ``scored()`` continues a prefilled assistant answer under a GBNF grammar and
+  also returns the probabilities of the first generated token (used to read a
+  bid as an expected value instead of a single sampled digit).
 * Every call, including failed attempts, is appended to ``llm_calls.jsonl``
   with prompt/completion tokens and latency.
 """
@@ -13,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import itertools
 import json
+import math
 import os
 import threading
 import time
@@ -41,6 +45,7 @@ class CallResult:
     completion_tokens: int
     latency_s: float
     finish_reason: str
+    first_token_probs: Optional[Dict[str, float]] = None  # top alternatives of the first generated token
 
 
 def system(text: str) -> Message:
@@ -100,8 +105,29 @@ class LLMClient:
                            "error": str(exc)[:500]})
         raise LLMError(f"{kind}/{agent}: invalid structured output after retries: {last_error}")
 
+    def scored(
+        self, messages: List[Message], schema: Type[T], *, prefill: str, grammar: str, kind: str, agent: str,
+        thinking: bool, max_tokens: int = 200,
+    ) -> tuple[T, CallResult]:
+        """Continue the assistant answer ``prefill`` under ``grammar``; return the parsed
+        object (prefill + continuation) and the result with ``first_token_probs``."""
+        msgs = list(messages) + [{"role": "assistant", "content": prefill}]
+        extra = {"grammar": grammar, "logprobs": True, "top_logprobs": 20, "max_tokens": max_tokens}
+        last_error: Exception | None = None
+        for attempt in range(self.settings.max_retries + 1):
+            result = self._call(msgs, kind=kind, agent=agent, thinking=thinking, schema=None, attempt=attempt,
+                                extra=extra)
+            text = result.content if result.content.startswith(prefill.strip()) else prefill + result.content
+            try:
+                return schema.model_validate_json(text), result
+            except ValidationError as exc:
+                last_error = exc
+                self._log({"kind": kind, "agent": agent, "attempt": attempt, "event": "validation_error",
+                           "error": str(exc)[:500]})
+        raise LLMError(f"{kind}/{agent}: invalid scored output after retries: {last_error}")
+
     # ── internals ────────────────────────────────────────────────────────
-    def _call(self, messages, *, kind, agent, thinking, schema, attempt=0) -> CallResult:
+    def _call(self, messages, *, kind, agent, thinking, schema, attempt=0, extra=None) -> CallResult:
         kwargs: Dict[str, Any] = dict(
             model=self.model,
             messages=messages,
@@ -109,6 +135,12 @@ class LLMClient:
             max_tokens=self.settings.max_tokens,
             extra_body={"chat_template_kwargs": {"enable_thinking": thinking}},
         )
+        if extra:
+            extra = dict(extra)
+            for key in ("logprobs", "top_logprobs", "max_tokens"):
+                if key in extra:
+                    kwargs[key] = extra.pop(key)
+            kwargs["extra_body"].update(extra)  # e.g. llama.cpp's "grammar"
         if schema is not None:
             kwargs["response_format"] = {
                 "type": "json_schema",
@@ -143,6 +175,7 @@ class LLMClient:
                 completion_tokens=getattr(usage, "completion_tokens", 0) or 0,
                 latency_s=round(latency, 3),
                 finish_reason=choice.finish_reason or "",
+                first_token_probs=_first_token_probs(choice),
             )
             record = {
                 "call": call_index, "kind": kind, "agent": agent, "attempt": attempt, "retry": retry,
@@ -151,6 +184,8 @@ class LLMClient:
                 "latency_s": result.latency_s, "finish_reason": result.finish_reason,
                 "content": result.content,
             }
+            if result.first_token_probs is not None:
+                record["first_token_probs"] = result.first_token_probs
             if self.settings.log_reasoning:
                 record["reasoning"] = reasoning
             self._log(record)
@@ -168,6 +203,15 @@ class LLMClient:
                     fh.write(json.dumps(record, ensure_ascii=False) + "\n")
             for listener in self.listeners:
                 listener(record)
+
+
+def _first_token_probs(choice: Any) -> Optional[Dict[str, float]]:
+    """{token: probability} for the alternatives of the first generated token, if the server sent them."""
+    try:
+        first = choice.logprobs.content[0]
+        return {alt.token: round(math.exp(alt.logprob), 6) for alt in first.top_logprobs}
+    except (AttributeError, IndexError, TypeError):
+        return None
 
 
 def _strip_fences(text: str) -> str:

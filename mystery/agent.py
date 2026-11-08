@@ -12,18 +12,28 @@ from mystery import prompts
 from mystery.config import RunConfig
 from mystery.llm import LLMClient, LLMError, Message
 from mystery.scenario import Scenario
-from mystery.schemas import accusation_schema, bid_schema, speech_schema, suspicion_schema
+from mystery.schemas import (BID_GRAMMAR, BID_PREFILL, accusation_schema, bid_schema, expected_digit,
+                             speech_schema, suspicion_schema)
 from mystery.text import clean_utterance
 
 
 @dataclass
 class BidDecision:
-    """An agent's bid for the floor (the cheap call)."""
+    """An agent's bid for the floor (the cheap call).
+
+    ``importance`` is the digit the model wrote; ``expected`` is the probability-weighted
+    mean over all ten digits (what the turn policy uses); ``digit_probs`` is p(0..9)."""
     agent: str
     action: str
     importance: int
     intent: str = ""
     failed: bool = False
+    expected: Optional[float] = None
+    digit_probs: List[float] = field(default_factory=list)
+
+    @property
+    def score(self) -> float:
+        return self.importance if self.expected is None else self.expected
 
     def to_dict(self) -> Dict[str, Any]:
         return dict(self.__dict__)
@@ -98,12 +108,13 @@ class Agent:
         msgs = prompts.bid_messages(self.system_message, **self._turn_view(record_text, turn_in_round),
                                     spoke_this_round=spoke_this_round, spoke_recently=spoke_recently)
         try:
-            out, _ = self.llm.structured(msgs, bid_schema(), kind="bid", agent=self.name,
-                                         thinking=self.config.thinking.bid)
+            out, result = self.llm.scored(msgs, bid_schema(), prefill=BID_PREFILL, grammar=BID_GRAMMAR,
+                                          kind="bid", agent=self.name, thinking=self.config.thinking.bid)
         except LLMError:
             return BidDecision(self.name, "listen", 0, failed=True)
+        expected, dist = expected_digit(result.first_token_probs, fallback=out.importance)
         return BidDecision(self.name, out.action, out.importance,
-                           out.intent.strip() if out.action == "speak" else "")
+                           out.intent.strip() if out.action == "speak" else "", expected=expected, digit_probs=dist)
 
     def speak(self, *, record_text: str, turn_in_round: int, forced_by: Optional[tuple[str, str]] = None,
               quiet_room: bool = False, intent: str = "") -> Speech:

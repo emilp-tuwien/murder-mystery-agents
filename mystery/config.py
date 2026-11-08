@@ -76,6 +76,7 @@ class RunConfig(BaseModel):
     transcript_window_turns: int = 40           # verbatim turns shown (current round always in full)
     private_notes_shown: int = 3
     min_murderer_utterances: int = 3          # exclusion rule; lower only for tiny smoke games
+    murderer_suspicion: bool = False          # private suspicion call for the murderer (no RQ uses it)
 
     # turn policy (see mystery/turn_policy.py)
     min_speak_importance: int = 3
@@ -91,9 +92,9 @@ class RunConfig(BaseModel):
     judge: JudgeSettings = Field(default_factory=JudgeSettings)
 
     # version labels recorded in the manifest (bump on any prompt/memory/policy change)
-    prompt_version: str = "thesis-v5.3"
+    prompt_version: str = "thesis-v5.4"
     memory_version: str = "public-record-v1"
-    turn_policy_version: str = "bid-then-speak-v1"
+    turn_policy_version: str = "bid-ev-then-speak-v1"
     notes: str = ""
 
     @property
