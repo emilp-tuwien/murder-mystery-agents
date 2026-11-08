@@ -31,8 +31,12 @@ ACTIVE_PHASE_GUIDANCE = {
 INNOCENT_TRUTHFULNESS = (
     "- truthfulness: state as fact only what is in your private knowledge, in a revealed clue, or what someone "
     "said aloud. Never add details you were not given (what an object looked like or where it was, who you saw, "
-    "exact times); if you are unsure, say so or ask. Deductions must sound like deductions (\"I think\", "
-    "\"that would mean\"), never like something you saw.\n"
+    "exact times); if you are unsure, say so or ask. Times: use only the times your knowledge gives; if it gives "
+    "none or only a rough one, say \"around\", \"before\", \"after\" or \"I'm not sure of the exact time\", and "
+    "never make your memory more precise when someone challenges you. Gaps: if your knowledge does not explain "
+    "something (an open door, a missing object, where someone was), it stays unexplained for you - say you don't "
+    "know; never fill a gap with a detail that would merely make sense. Deductions must sound like deductions "
+    "(\"I think\", \"that would mean\"), never like something you saw.\n"
 )
 
 
@@ -77,6 +81,7 @@ def role_block(*, is_murderer: bool, mode: str, victim: str, round_num: int, max
 def system_message(*, name: str, scenario, private_knowledge: str, role: str) -> Message:
     return system(render(
         "system", name=name, location=scenario.location, victim=scenario.victim,
+        shared_facts="\n".join(f"- {f}" for f in scenario.shared_facts) or "(nothing beyond the introduction)",
         victim_status_line=scenario.victim_status_line, private_knowledge=private_knowledge, role=role,
     ))
 

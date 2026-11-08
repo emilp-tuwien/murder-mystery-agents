@@ -124,6 +124,17 @@ def test_truthfulness_rule_only_for_innocents_and_same_in_both_conditions(scenar
         assert rule_present == (name != scenario.murderer)
         if name != scenario.murderer:
             assert texts[("active_deception", name)] == texts[("passive_concealment", name)]
+    rule = texts[("active_deception", scenario.names[0] if scenario.names[0] != scenario.murderer else scenario.names[1])]
+    assert "never make your memory more precise" in rule and "never fill a gap" in rule
+
+
+def test_shared_facts_reach_everyone_identically(scenario, make_config):
+    assert scenario.shared_facts, "scenario.json should define shared_facts"
+    for mode in MODES:
+        for a in agents(scenario, make_config, mode, 3).values():
+            text = a.system_message["content"]
+            assert "WHAT EVERYONE HERE KNOWS" in text
+            assert all(f in text for f in scenario.shared_facts)
 
 
 def test_summary_sees_clues_and_forbids_commentary(scenario):
