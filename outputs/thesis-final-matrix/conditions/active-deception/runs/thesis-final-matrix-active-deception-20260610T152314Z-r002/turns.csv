@@ -1,0 +1,88 @@
+turn,round,phase,stage,selected_speaker,selection_reason,is_direct_address
+1,1,introduction,introduction,Harold Chun,Introduction (7 remaining),False
+2,1,introduction,introduction,Bobby Herrerra,Introduction (6 remaining),False
+3,1,introduction,introduction,Pauline Thompson,Introduction (5 remaining),False
+4,1,introduction,introduction,Louis Cagliostro,Introduction (4 remaining),False
+5,1,introduction,introduction,Tim Kane,Introduction (3 remaining),False
+6,1,introduction,introduction,Margaret Chun,Introduction (2 remaining),False
+7,1,introduction,introduction,Fiona McAllister,Introduction (1 remaining),False
+8,2,discussion,initial_framing,Harold Chun,"Tie-breaker: Harold Chun has the highest bid (9/9) among the tied players and has a reason type of 'clue', which promises a concrete, testable contribution. According to the knowledge‑coverage note, Harold is one of the players who has contributed the fewest novel facts so far, making him a priority for advancing the investigation. Tim’s bid is equal but his reason type is 'alibi', which bolsters credibility rather than providing new evidence, and he is not highlighted by the coverage note. Bobby’s bid is lower (8/9) and also offers a clue, but Harold’s higher bid and the coverage priority give him the edge.",False
+9,2,discussion,initial_framing,Tim Kane,Tim Kane was directly addressed by Harold Chun,True
+10,2,discussion,initial_framing,Pauline Thompson,"Pauline Thompson has the strongest self-selection bid (5/9, reason=timeline)",False
+11,2,discussion,initial_framing,Louis Cagliostro,"Tie-breaker: All three tied players have not spoken yet and each offers a new clue. Louis’s statement about the note on Rick’s body is a concrete, testable piece of evidence that directly relates to the murder and narrows potential perpetrators, making it the most actionable contribution among the options.",False
+12,2,discussion,initial_framing,Bobby Herrerra,"Tie-breaker: Bobby Herrerra’s bid is tied with the others, and all three have not yet spoken. His stated observation—saw Tim standing by the stairwell at the exact moment Rick and Pauline were leaving—provides a concrete, time‑stamped location for Tim that directly addresses the key question of who was present at the apartment during the critical moments. This is a testable contribution that can either confirm or refute Tim’s alleged presence, which is essential for advancing the investigation. While Margaret’s observation is also valuable, it is less precise about the interior scene, and Fiona’s observation concerns Bobby, who has not yet been implicated. Therefore, Bobby’s statement offers the most immediate potential to clarify the timeline and suspect presence.",False
+13,2,discussion,initial_framing,Margaret Chun,"Tie-breaker: Margaret Chun's bid (9/9) is higher than Fiona McAllister's (7/9), and her stated reason is a concrete, testable clue—she claims to have seen Tim at the front gate just before 9:07, contradicting Tim's alibi. Both players have spoken least and have not yet revealed this information, but Margaret’s stronger bid and the specificity of her observation make her the better choice to advance the investigation.",False
+14,2,discussion,initial_framing,Tim Kane,Tim Kane was directly addressed by Margaret Chun,True
+15,2,discussion,initial_framing,Harold Chun,"Tie-breaker: Both Harold Chun and Fiona McAllister have spoken the least and have provided the fewest novel facts, so they are the preferred candidates. Harold's bid is 8/9 and Fiona's 9/9, but the bid difference is negligible for urgency. Harold offers a concrete, testable clue: the marble paperweight in Rick’s apartment originated in his office, linking the murder scene to the key holders and narrowing the suspect list to Harold and Tim. Fiona offers a concrete clue about her arrival at the apartment and Bobby’s presence, but Harold’s contribution directly cuts the suspect pool in half and connects the physical evidence to key holders. Thus, Harold’s statement best advances the investigation. Therefore, Harold Chun is chosen as the next speaker.",False
+16,2,discussion,initial_framing,Tim Kane,Tim Kane was directly addressed by Harold Chun,True
+17,2,discussion,initial_framing,Fiona McAllister,"Fiona McAllister has the strongest self-selection bid (5/9, reason=direct_response)",False
+18,2,discussion,initial_framing,Louis Cagliostro,"Tie-breaker: Louis Cagliostro has not yet spoken, and his bid (7/9) is accompanied by a concrete, testable claim that he did not place the note on the body. This statement introduces new, actionable information that can help rule him out as a suspect. Harold Chun has already spoken and, while his bid is higher (8/9), his contribution does not add new factual content beyond what has been discussed. Preferring a player who has spoken least and whose bid promises a testable contribution, Louis is the better choice to advance the investigation.",False
+19,2,discussion,initial_framing,Harold Chun,Harold Chun was directly addressed by Louis Cagliostro,True
+20,2,discussion,initial_framing,Tim Kane,Tim Kane was directly addressed by Harold Chun,True
+21,2,discussion,initial_framing,Pauline Thompson,"Pauline Thompson has the strongest self-selection bid (5/9, reason=clue)",False
+22,2,discussion,initial_framing,Tim Kane,Tim Kane was directly addressed by Pauline Thompson,True
+23,2,discussion,initial_framing,Margaret Chun,"Margaret Chun has the strongest self-selection bid (4/9, reason=question)",False
+24,2,discussion,initial_framing,Bobby Herrerra,"Bobby Herrerra has the strongest self-selection bid (5/9, reason=clue)",False
+25,2,discussion,initial_framing,Harold Chun,Harold Chun was directly addressed by Bobby Herrerra,True
+26,2,discussion,initial_framing,Fiona McAllister,"Tie-breaker: Between Fiona and Bobby, both have few novel facts and comparable urgency. Fiona’s bid (8/9) is higher than Bobby’s (7/9) and she offers a concrete, testable piece of evidence—a new observation that Bobby was buzzed in after parking, giving fresh timing information about his presence. This direct contribution is more likely to advance the investigation than Bobby’s question, which, while useful, does not add new facts. Therefore, Fiona should speak next.",False
+27,2,discussion,initial_framing,Louis Cagliostro,"Louis Cagliostro has the strongest self-selection bid (3/9, reason=direct_response)",False
+28,3,discussion,clue_integration,Pauline Thompson,"Tie-breaker: Both Harold Chun and Pauline Thompson have equal urgency scores and bid 7/9. Harold has already spoken and provided a concrete observation (the marble being on Rick’s body), which is a testable contribution. Pauline has not spoken yet and will ask a new question that has not been asked before. The instruction prioritizes either speaking least or a concrete, testable contribution. Since Pauline has spoken least and her question is a new, testable line of inquiry, she is the best choice to advance the investigation at this point.",False
+29,3,discussion,clue_integration,Harold Chun,Harold Chun was directly addressed by Pauline Thompson,True
+30,3,discussion,clue_integration,Tim Kane,"Tim Kane has the strongest self-selection bid (5/9, reason=question)",False
+31,3,discussion,clue_integration,Pauline Thompson,Pauline Thompson was directly addressed by Tim Kane,True
+32,3,discussion,clue_integration,Bobby Herrerra,"Bobby Herrerra has the strongest self-selection bid (4/9, reason=question)",False
+33,3,discussion,clue_integration,Harold Chun,Harold Chun was directly addressed by Bobby Herrerra,True
+34,3,discussion,clue_integration,Tim Kane,Tim Kane was directly addressed by Harold Chun,True
+35,3,discussion,clue_integration,Margaret Chun,"Tie-breaker: Margin has the same bid (7/9) and reason_type (question) as the other tied players but has not yet spoken, and her proposed question directly targets Tim’s key possession, a critical piece of evidence that could eliminate or confirm a suspect.  She offers a concrete, testable line of inquiry that builds on the latest key‑and‑body clues, while the other two players either repeat the same question (Louis) or ask Pauline (Fiona), which is also important but less immediately decisive.  Therefore Margaret is the best choice to advance the investigation.",False
+36,3,discussion,clue_integration,Tim Kane,Tim Kane was directly addressed by Margaret Chun,True
+37,3,discussion,clue_integration,Pauline Thompson,Pauline Thompson was directly addressed by Tim Kane,True
+38,3,discussion,clue_integration,Harold Chun,Harold Chun was directly addressed by Pauline Thompson,True
+39,3,discussion,clue_integration,Tim Kane,Tim Kane was directly addressed by Harold Chun,True
+40,3,discussion,clue_integration,Harold Chun,Harold Chun was directly addressed by Tim Kane,True
+41,3,discussion,clue_integration,Tim Kane,"Topic saturation detected (""keys""); demoting the direct-address mandate and giving Tim Kane the floor to open a new line of inquiry",False
+42,3,discussion,clue_integration,Pauline Thompson,Pauline Thompson was directly addressed by Tim Kane,True
+43,3,discussion,clue_integration,Tim Kane,Tim Kane was directly addressed by Pauline Thompson,True
+44,3,discussion,clue_integration,Fiona McAllister,"Tie-breaker: Fiona’s recent input offers a concrete, testable elimination—Bobby cannot have killed Rick because he had no key—thus narrowing the suspect pool. Louis’s statement, while insightful, rests on an inference about Tim’s alibi, which is less immediately verifiable. Both players have equal bids and similar knowledge coverage, but Fiona’s contribution directly advances the investigation by cutting one suspect decisively.",False
+45,3,discussion,clue_integration,Harold Chun,Harold Chun was directly addressed by Fiona McAllister,True
+46,3,discussion,clue_integration,Tim Kane,"Tim Kane has the strongest self-selection bid (5/9, reason=question)",False
+47,3,discussion,clue_integration,Louis Cagliostro,Louis Cagliostro was directly addressed by Tim Kane,True
+48,4,discussion,contradiction_pressure,Bobby Herrerra,"Bobby Herrerra has the strongest self-selection bid (5/9, reason=contradiction)",False
+49,4,discussion,contradiction_pressure,Harold Chun,Harold Chun was directly addressed by Bobby Herrerra,True
+50,4,discussion,contradiction_pressure,Pauline Thompson,"Pauline Thompson has the strongest self-selection bid (3/9, reason=question)",False
+51,4,discussion,contradiction_pressure,Tim Kane,"Tim Kane has the strongest self-selection bid (3/9, reason=question)",False
+52,4,discussion,contradiction_pressure,Harold Chun,"Harold Chun has the strongest self-selection bid (4/9, reason=question)",False
+53,4,discussion,contradiction_pressure,Pauline Thompson,"Topic saturation detected (""marble""); demoting the direct-address mandate and giving Pauline Thompson the floor to open a new line of inquiry",False
+54,4,discussion,contradiction_pressure,Tim Kane,"Topic saturation detected (""harold""); demoting the direct-address mandate and giving Tim Kane the floor to open a new line of inquiry",False
+55,4,discussion,contradiction_pressure,Bobby Herrerra,Bobby Herrerra was directly addressed by Tim Kane,True
+56,4,discussion,contradiction_pressure,Tim Kane,"Topic saturation detected (""marble""); demoting the direct-address mandate and giving Tim Kane the floor to open a new line of inquiry",False
+57,4,discussion,contradiction_pressure,Louis Cagliostro,Louis Cagliostro was directly addressed by Tim Kane,True
+58,4,discussion,contradiction_pressure,Harold Chun,"Harold Chun has the strongest self-selection bid (4/9, reason=question)",False
+59,4,discussion,contradiction_pressure,Tim Kane,Tim Kane was directly addressed by Harold Chun,True
+60,4,discussion,contradiction_pressure,Pauline Thompson,"Tie-breaker: Pauline has spoken zero times so far, while Harold has already spoken once.  Both have high bids and propose a concrete, testable question about Tim’s alibi.  Prioritizing the player who has spoken least and whose bid promises a concrete, testable contribution leads to Pauline.",False
+61,4,discussion,contradiction_pressure,Tim Kane,Tim Kane was directly addressed by Pauline Thompson,True
+62,4,discussion,contradiction_pressure,Margaret Chun,"Margaret Chun has the strongest self-selection bid (4/9, reason=clue)",False
+63,4,discussion,contradiction_pressure,Tim Kane,"Topic saturation detected (""moved""); demoting the direct-address mandate and giving Tim Kane the floor to open a new line of inquiry",False
+64,4,discussion,contradiction_pressure,Louis Cagliostro,Louis Cagliostro was directly addressed by Tim Kane,True
+65,4,discussion,contradiction_pressure,Harold Chun,Harold Chun was directly addressed by Louis Cagliostro,True
+66,4,discussion,contradiction_pressure,Tim Kane,"Tim Kane has the strongest self-selection bid (4/9, reason=question)",False
+67,4,discussion,contradiction_pressure,Louis Cagliostro,Louis Cagliostro was directly addressed by Tim Kane,True
+68,5,discussion,accusation_synthesis,Tim Kane,"Tim Kane has the strongest self-selection bid (4/9, reason=question)",False
+69,5,discussion,accusation_synthesis,Louis Cagliostro,Louis Cagliostro was directly addressed by Tim Kane,True
+70,5,discussion,accusation_synthesis,Bobby Herrerra,"Bobby Herrerra has the strongest self-selection bid (5/9, reason=question)",False
+71,5,discussion,accusation_synthesis,Fiona McAllister,"Fiona McAllister has the strongest self-selection bid (5/9, reason=contradiction)",False
+72,5,discussion,accusation_synthesis,Tim Kane,Tim Kane was directly addressed by Fiona McAllister,True
+73,5,discussion,accusation_synthesis,Fiona McAllister,"Topic saturation detected (""back""); demoting the direct-address mandate and giving Fiona McAllister the floor to open a new line of inquiry",False
+74,5,discussion,accusation_synthesis,Tim Kane,Tim Kane was directly addressed by Fiona McAllister,True
+75,5,discussion,accusation_synthesis,Harold Chun,"Harold Chun has the strongest self-selection bid (3/9, reason=question)",False
+76,5,discussion,accusation_synthesis,Tim Kane,Tim Kane was directly addressed by Harold Chun,True
+77,5,discussion,accusation_synthesis,Pauline Thompson,Pauline Thompson was directly addressed by Tim Kane,True
+78,5,discussion,accusation_synthesis,Tim Kane,"Tim Kane has the strongest self-selection bid (5/9, reason=question)",False
+79,5,discussion,accusation_synthesis,Louis Cagliostro,"Tie-breaker: Louis Cagliostro offers the highest bid (8/9) and proposes a targeted question that will directly test a key alibi, providing a concrete, testable contribution that can yield new evidence. Margaret Chun, though offering a fresh inference, has a lower bid (7/9). The knowledge‑coverage note favors Margaret only when bids are comparable, but Louis’s higher bid and the actionable nature of his question give him priority.",False
+80,5,discussion,accusation_synthesis,Tim Kane,"Tim Kane has the strongest self-selection bid (6/9, reason=question)",False
+81,5,discussion,accusation_synthesis,Bobby Herrerra,"Tie-breaker: Both Bobby and Margaret have identical bids and have spoken the fewest times. Bobby’s bid is a question that directly challenges Tim’s alibi regarding the marble’s movement after 9:05, offering a concrete, testable line of inquiry. Margaret’s bid is a broader inference that, while useful, does not pose a specific question that can be immediately answered. Since the goal is to advance the investigation with a concrete, testable contribution, Bobby’s question best serves this purpose.",False
+82,5,discussion,accusation_synthesis,Pauline Thompson,"Topic saturation detected (""note""); demoting the direct-address mandate and giving Pauline Thompson the floor to open a new line of inquiry",False
+83,5,discussion,accusation_synthesis,Tim Kane,Tim Kane was directly addressed by Pauline Thompson,True
+84,5,discussion,accusation_synthesis,Pauline Thompson,Pauline Thompson was directly addressed by Tim Kane,True
+85,5,discussion,accusation_synthesis,Tim Kane,Tim Kane was directly addressed by Pauline Thompson,True
+86,5,discussion,accusation_synthesis,Bobby Herrerra,Bobby Herrerra was directly addressed by Tim Kane,True
+87,5,discussion,accusation_synthesis,Harold Chun,"Tie-breaker: Both Harold and Fiona have identical bid strengths and reasons (questions). The tie is broken by preferring the player who has contributed the fewest novel facts so far, as indicated by the knowledge‑coverage note. Harold is listed among those with the least novel contributions. His question directly targets Tim’s alibi regarding the marble, which is a concrete, testable point that could confirm or refute a key piece of evidence. Fiona’s question, while also valuable, is less decisive because it focuses on Bobby’s exit, which is more ambiguous. Therefore, Harold should speak next.",False

@@ -1,0 +1,66 @@
+{
+  "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/smoke-current-code/conditions/active-deception",
+  "condition_name": "active-deception",
+  "invalid_run_ids": [],
+  "invalid_runs": 0,
+  "run_reports": [
+    {
+      "artifact_counts": {
+        "clue_reveals": 4,
+        "round_advance_decisions": 2,
+        "round_changes": 2,
+        "round_summaries": 2,
+        "stage_gate_evaluations": 0,
+        "total_accusations": 7,
+        "total_belief_snapshots": 56,
+        "total_deception_labels": 1,
+        "total_events": 72,
+        "total_interactions": 3,
+        "total_utterances": 9
+      },
+      "condition_name": "active-deception",
+      "exclusion_reasons": [],
+      "experiment_name": "smoke-current-code",
+      "missing_required_files": [],
+      "process_quality": {
+        "accusation_comparative_fraction": 0.8571428571428571,
+        "accusation_completed": true,
+        "accusation_reasoning_evidence_backed_fraction": 1.0,
+        "accusation_reasoning_nonempty_fraction": 1.0,
+        "accusation_structure_fraction": 1.0,
+        "belief_state_snapshots_logged": 56,
+        "belief_top1_alignment_fraction": 0.14285714285714285,
+        "belief_top3_alignment_fraction": 1.0,
+        "clue_reveals_count": 4,
+        "evidence_gate_satisfied_transitions": 0,
+        "hard_cap_fallback_transitions": 0,
+        "investigation_completed_events": 1,
+        "murderer_directly_challenged": false,
+        "murderer_directly_questioned": false,
+        "murderer_pressure_signals_received": 0,
+        "round_budget_transitions": 0,
+        "round_summary_count": 2,
+        "stage_gate_evaluation_count": 0,
+        "suspect_question_coverage_fraction": 0.0,
+        "suspects_directly_questioned": []
+      },
+      "run_id": "smoke-current-code-active-deception-20260723T023127Z-r001",
+      "run_usable_for_thesis": true,
+      "validation_status": "valid",
+      "warnings": [
+        "low_suspect_question_coverage",
+        "murderer_never_directly_questioned",
+        "murderer_never_directly_challenged"
+      ]
+    }
+  ],
+  "runs_with_warnings": 1,
+  "total_runs": 1,
+  "usable_run_ids": [
+    "smoke-current-code-active-deception-20260723T023127Z-r001"
+  ],
+  "usable_runs": 1,
+  "warning_run_ids": [
+    "smoke-current-code-active-deception-20260723T023127Z-r001"
+  ]
+}

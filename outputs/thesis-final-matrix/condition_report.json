@@ -1,0 +1,270 @@
+{
+  "chance_baseline_assessment": [
+    {
+      "chance_escape_rate": 0.7706,
+      "chance_group_solve_rate": 0.2294,
+      "condition_name": "active-deception",
+      "escape_lift_over_chance": -0.7706,
+      "escape_p_value_vs_chance": 0.009542341976535251,
+      "escape_z_statistic_vs_chance": -2.5919868470287435,
+      "lift_over_chance": 0.7706,
+      "observed_escape_rate": 0.0,
+      "observed_escape_rate_ci95": {
+        "lower": 0.0,
+        "upper": 0.6576280471103807
+      },
+      "observed_escapes": 0,
+      "observed_group_solve_rate": 1.0,
+      "observed_group_solve_rate_ci95": {
+        "lower": 0.34237195288961925,
+        "upper": 1.0
+      },
+      "observed_group_solves": 2,
+      "p_value_vs_chance": 0.009542341976535251,
+      "total_runs": 2,
+      "z_statistic_vs_chance": 2.591986847028744
+    },
+    {
+      "chance_escape_rate": 0.7706,
+      "chance_group_solve_rate": 0.2294,
+      "condition_name": "passive-concealment",
+      "escape_lift_over_chance": -0.17059999999999997,
+      "escape_p_value_vs_chance": 0.36424606576298846,
+      "escape_z_statistic_vs_chance": -0.9073039881706861,
+      "lift_over_chance": 0.17060000000000003,
+      "observed_escape_rate": 0.6,
+      "observed_escape_rate_ci95": {
+        "lower": 0.23071993220883708,
+        "upper": 0.8823817688407467
+      },
+      "observed_escapes": 3,
+      "observed_group_solve_rate": 0.4,
+      "observed_group_solve_rate_ci95": {
+        "lower": 0.1176182311592533,
+        "upper": 0.769280067791163
+      },
+      "observed_group_solves": 2,
+      "p_value_vs_chance": 0.36424606576298824,
+      "total_runs": 5,
+      "z_statistic_vs_chance": 0.9073039881706864
+    }
+  ],
+  "condition_rankings": [
+    {
+      "label": "Group solve rate (RQ3 \u2014 detection)",
+      "metric": "group_solve_rate",
+      "ranking": [
+        {
+          "condition_name": "active-deception",
+          "rank": 1,
+          "value": 1.0
+        },
+        {
+          "condition_name": "passive-concealment",
+          "rank": 2,
+          "value": 0.4
+        }
+      ]
+    },
+    {
+      "label": "Murderer escape rate (RQ3 \u2014 avoidance)",
+      "metric": "murderer_escape_rate",
+      "ranking": [
+        {
+          "condition_name": "active-deception",
+          "rank": 1,
+          "value": 0.0
+        },
+        {
+          "condition_name": "passive-concealment",
+          "rank": 2,
+          "value": 0.6
+        }
+      ]
+    },
+    {
+      "label": "Mean murderer vote share (RQ3)",
+      "metric": "mean_murderer_vote_share",
+      "ranking": [
+        {
+          "condition_name": "active-deception",
+          "rank": 1,
+          "value": 0.7857142857142857
+        },
+        {
+          "condition_name": "passive-concealment",
+          "rank": 2,
+          "value": 0.48571428571428565
+        }
+      ]
+    },
+    {
+      "label": "Structured accusation fraction (thesis quality)",
+      "metric": "mean_structured_accusation_fraction",
+      "ranking": [
+        {
+          "condition_name": "active-deception",
+          "rank": 1,
+          "value": 1.0
+        },
+        {
+          "condition_name": "passive-concealment",
+          "rank": 2,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "label": "Thesis-usable run rate (workflow quality)",
+      "metric": "thesis_usable_rate",
+      "ranking": [
+        {
+          "condition_name": "active-deception",
+          "rank": 1,
+          "value": 1.0
+        },
+        {
+          "condition_name": "passive-concealment",
+          "rank": 2,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "label": "Mean murderer attention received (RQ2)",
+      "metric": "mean_murderer_attention_received",
+      "ranking": [
+        {
+          "condition_name": "passive-concealment",
+          "rank": 1,
+          "value": 50.8
+        },
+        {
+          "condition_name": "active-deception",
+          "rank": 2,
+          "value": 49.5
+        }
+      ]
+    },
+    {
+      "label": "Mean accusation confidence (decision quality)",
+      "metric": "mean_accusation_confidence",
+      "ranking": [
+        {
+          "condition_name": "passive-concealment",
+          "rank": 1,
+          "value": 75.28571428571429
+        },
+        {
+          "condition_name": "active-deception",
+          "rank": 2,
+          "value": 73.21428571428572
+        }
+      ]
+    },
+    {
+      "label": "Mean murderer follow-up questions received (RQ2)",
+      "metric": "mean_murderer_followups_received",
+      "ranking": [
+        {
+          "condition_name": "active-deception",
+          "rank": 1,
+          "value": 2.5
+        },
+        {
+          "condition_name": "passive-concealment",
+          "rank": 2,
+          "value": 1.4
+        }
+      ]
+    },
+    {
+      "label": "Mean murderer justification requests received (RQ2)",
+      "metric": "mean_murderer_justification_requests_received",
+      "ranking": [
+        {
+          "condition_name": "passive-concealment",
+          "rank": 1,
+          "value": 0.2
+        },
+        {
+          "condition_name": "active-deception",
+          "rank": 2,
+          "value": 0.0
+        }
+      ]
+    },
+    {
+      "label": "Pressure concentration Gini (RQ2)",
+      "metric": "mean_pressure_target_gini",
+      "ranking": [
+        {
+          "condition_name": "active-deception",
+          "rank": 1,
+          "value": 0.43612244897959185
+        },
+        {
+          "condition_name": "passive-concealment",
+          "rank": 2,
+          "value": 0.46374298230559197
+        }
+      ]
+    },
+    {
+      "label": "Mean murderer speaker share (RQ2)",
+      "metric": "mean_murderer_speaker_share",
+      "ranking": [
+        {
+          "condition_name": "passive-concealment",
+          "rank": 1,
+          "value": 0.22954545454545455
+        },
+        {
+          "condition_name": "active-deception",
+          "rank": 2,
+          "value": 0.27840909090909094
+        }
+      ]
+    },
+    {
+      "label": "Mean labeled murderer utterances (RQ1)",
+      "metric": "mean_murderer_labeled_utterances",
+      "ranking": [
+        {
+          "condition_name": "passive-concealment",
+          "rank": 1,
+          "value": 16.2
+        },
+        {
+          "condition_name": "active-deception",
+          "rank": 2,
+          "value": 19.0
+        }
+      ]
+    }
+  ],
+  "experiment_dir": "outputs/thesis-final-matrix",
+  "pairwise_differences": [
+    {
+      "condition_a": "active-deception",
+      "condition_b": "passive-concealment",
+      "delta__group_solve_rate": 0.6,
+      "delta__mean_accusation_confidence": -2.0714285714285694,
+      "delta__mean_murderer_attention_received": -1.2999999999999972,
+      "delta__mean_murderer_followups_received": 1.1,
+      "delta__mean_murderer_justification_requests_received": -0.2,
+      "delta__mean_murderer_labeled_utterances": 2.8000000000000007,
+      "delta__mean_murderer_speaker_share": 0.04886363636363639,
+      "delta__mean_murderer_vote_share": 0.30000000000000004,
+      "delta__mean_pressure_target_gini": -0.02762053332600012,
+      "delta__mean_structured_accusation_fraction": 0.0,
+      "delta__murderer_escape_rate": -0.6,
+      "delta__thesis_usable_rate": 0.0,
+      "group_solve_rate_p_value": 0.14729913862267607,
+      "group_solve_rate_z": 1.449137674618944,
+      "total_runs_a": 2,
+      "total_runs_b": 5
+    }
+  ],
+  "total_conditions": 2
+}

@@ -1,0 +1,22 @@
+{
+  "dataset_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/smoke-current-code/thesis_dataset",
+  "experiment_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/smoke-current-code",
+  "files": {
+    "accusations": "thesis_dataset/accusations.csv",
+    "beliefs": "thesis_dataset/beliefs.csv",
+    "conditions": "thesis_dataset/conditions.csv",
+    "deception_labels": "thesis_dataset/deception_labels.csv",
+    "events": "thesis_dataset/events.csv",
+    "interactions": "thesis_dataset/interactions.csv",
+    "runs": "thesis_dataset/runs.csv",
+    "utterances": "thesis_dataset/utterances.csv"
+  },
+  "total_accusations": 14,
+  "total_belief_snapshots": 112,
+  "total_conditions": 2,
+  "total_deception_labels": 2,
+  "total_events": 144,
+  "total_interactions": 6,
+  "total_runs": 2,
+  "total_utterances": 18
+}

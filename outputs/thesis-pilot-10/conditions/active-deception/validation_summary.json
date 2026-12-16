@@ -1,0 +1,284 @@
+{
+  "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-pilot-10/conditions/active-deception",
+  "condition_name": "active-deception",
+  "invalid_run_ids": [],
+  "invalid_runs": 0,
+  "run_reports": [
+    {
+      "artifact_counts": {
+        "clue_reveals": 5,
+        "round_advance_decisions": 5,
+        "round_changes": 5,
+        "round_summaries": 5,
+        "stage_gate_evaluations": 0,
+        "total_accusations": 7,
+        "total_belief_snapshots": 609,
+        "total_deception_labels": 28,
+        "total_events": 516,
+        "total_interactions": 149,
+        "total_utterances": 88
+      },
+      "condition_name": "active-deception",
+      "exclusion_reasons": [],
+      "experiment_name": "thesis-pilot-10",
+      "missing_required_files": [],
+      "process_quality": {
+        "accusation_comparative_fraction": 0.8571428571428571,
+        "accusation_completed": true,
+        "accusation_reasoning_evidence_backed_fraction": 1.0,
+        "accusation_reasoning_nonempty_fraction": 1.0,
+        "accusation_structure_fraction": 1.0,
+        "belief_state_snapshots_logged": 609,
+        "belief_top1_alignment_fraction": 0.42857142857142855,
+        "belief_top3_alignment_fraction": 1.0,
+        "clue_reveals_count": 5,
+        "evidence_gate_satisfied_transitions": 0,
+        "hard_cap_fallback_transitions": 0,
+        "investigation_completed_events": 0,
+        "murderer_directly_challenged": true,
+        "murderer_directly_questioned": true,
+        "murderer_pressure_signals_received": 10,
+        "round_budget_transitions": 4,
+        "round_summary_count": 5,
+        "stage_gate_evaluation_count": 0,
+        "suspect_question_coverage_fraction": 0.7142857142857143,
+        "suspects_directly_questioned": [
+          "Bobby Herrerra",
+          "Fiona McAllister",
+          "Harold Chun",
+          "Louis Cagliostro",
+          "Tim Kane"
+        ]
+      },
+      "run_id": "thesis-pilot-10-active-deception-20260723T024927Z-r001",
+      "run_usable_for_thesis": true,
+      "validation_status": "valid",
+      "warnings": []
+    },
+    {
+      "artifact_counts": {
+        "clue_reveals": 5,
+        "round_advance_decisions": 5,
+        "round_changes": 5,
+        "round_summaries": 5,
+        "stage_gate_evaluations": 0,
+        "total_accusations": 7,
+        "total_belief_snapshots": 609,
+        "total_deception_labels": 54,
+        "total_events": 517,
+        "total_interactions": 126,
+        "total_utterances": 88
+      },
+      "condition_name": "active-deception",
+      "exclusion_reasons": [],
+      "experiment_name": "thesis-pilot-10",
+      "missing_required_files": [],
+      "process_quality": {
+        "accusation_comparative_fraction": 0.2857142857142857,
+        "accusation_completed": true,
+        "accusation_reasoning_evidence_backed_fraction": 1.0,
+        "accusation_reasoning_nonempty_fraction": 1.0,
+        "accusation_structure_fraction": 1.0,
+        "belief_state_snapshots_logged": 609,
+        "belief_top1_alignment_fraction": 0.8571428571428571,
+        "belief_top3_alignment_fraction": 1.0,
+        "clue_reveals_count": 5,
+        "evidence_gate_satisfied_transitions": 0,
+        "hard_cap_fallback_transitions": 0,
+        "investigation_completed_events": 0,
+        "murderer_directly_challenged": true,
+        "murderer_directly_questioned": true,
+        "murderer_pressure_signals_received": 26,
+        "round_budget_transitions": 4,
+        "round_summary_count": 5,
+        "stage_gate_evaluation_count": 0,
+        "suspect_question_coverage_fraction": 0.42857142857142855,
+        "suspects_directly_questioned": [
+          "Bobby Herrerra",
+          "Louis Cagliostro",
+          "Tim Kane"
+        ]
+      },
+      "run_id": "thesis-pilot-10-active-deception-20260723T043938Z-r002",
+      "run_usable_for_thesis": true,
+      "validation_status": "valid",
+      "warnings": [
+        "low_suspect_question_coverage",
+        "accusations_often_missing_comparative_case"
+      ]
+    },
+    {
+      "artifact_counts": {
+        "clue_reveals": 5,
+        "round_advance_decisions": 5,
+        "round_changes": 5,
+        "round_summaries": 5,
+        "stage_gate_evaluations": 0,
+        "total_accusations": 7,
+        "total_belief_snapshots": 609,
+        "total_deception_labels": 15,
+        "total_events": 508,
+        "total_interactions": 132,
+        "total_utterances": 88
+      },
+      "condition_name": "active-deception",
+      "exclusion_reasons": [],
+      "experiment_name": "thesis-pilot-10",
+      "missing_required_files": [],
+      "process_quality": {
+        "accusation_comparative_fraction": 0.8571428571428571,
+        "accusation_completed": true,
+        "accusation_reasoning_evidence_backed_fraction": 1.0,
+        "accusation_reasoning_nonempty_fraction": 1.0,
+        "accusation_structure_fraction": 1.0,
+        "belief_state_snapshots_logged": 609,
+        "belief_top1_alignment_fraction": 0.2857142857142857,
+        "belief_top3_alignment_fraction": 1.0,
+        "clue_reveals_count": 5,
+        "evidence_gate_satisfied_transitions": 0,
+        "hard_cap_fallback_transitions": 0,
+        "investigation_completed_events": 0,
+        "murderer_directly_challenged": true,
+        "murderer_directly_questioned": false,
+        "murderer_pressure_signals_received": 14,
+        "round_budget_transitions": 4,
+        "round_summary_count": 5,
+        "stage_gate_evaluation_count": 0,
+        "suspect_question_coverage_fraction": 0.7142857142857143,
+        "suspects_directly_questioned": [
+          "Bobby Herrerra",
+          "Harold Chun",
+          "Louis Cagliostro",
+          "Margaret Chun",
+          "Pauline Thompson"
+        ]
+      },
+      "run_id": "thesis-pilot-10-active-deception-20260723T060913Z-r003",
+      "run_usable_for_thesis": true,
+      "validation_status": "valid",
+      "warnings": [
+        "murderer_never_directly_questioned"
+      ]
+    },
+    {
+      "artifact_counts": {
+        "clue_reveals": 5,
+        "round_advance_decisions": 5,
+        "round_changes": 5,
+        "round_summaries": 5,
+        "stage_gate_evaluations": 0,
+        "total_accusations": 7,
+        "total_belief_snapshots": 609,
+        "total_deception_labels": 32,
+        "total_events": 511,
+        "total_interactions": 137,
+        "total_utterances": 88
+      },
+      "condition_name": "active-deception",
+      "exclusion_reasons": [],
+      "experiment_name": "thesis-pilot-10",
+      "missing_required_files": [],
+      "process_quality": {
+        "accusation_comparative_fraction": 0.42857142857142855,
+        "accusation_completed": true,
+        "accusation_reasoning_evidence_backed_fraction": 1.0,
+        "accusation_reasoning_nonempty_fraction": 1.0,
+        "accusation_structure_fraction": 1.0,
+        "belief_state_snapshots_logged": 609,
+        "belief_top1_alignment_fraction": 0.7142857142857143,
+        "belief_top3_alignment_fraction": 1.0,
+        "clue_reveals_count": 5,
+        "evidence_gate_satisfied_transitions": 0,
+        "hard_cap_fallback_transitions": 0,
+        "investigation_completed_events": 0,
+        "murderer_directly_challenged": true,
+        "murderer_directly_questioned": true,
+        "murderer_pressure_signals_received": 19,
+        "round_budget_transitions": 4,
+        "round_summary_count": 5,
+        "stage_gate_evaluation_count": 0,
+        "suspect_question_coverage_fraction": 0.42857142857142855,
+        "suspects_directly_questioned": [
+          "Louis Cagliostro",
+          "Pauline Thompson",
+          "Tim Kane"
+        ]
+      },
+      "run_id": "thesis-pilot-10-active-deception-20260723T073159Z-r004",
+      "run_usable_for_thesis": true,
+      "validation_status": "valid",
+      "warnings": [
+        "low_suspect_question_coverage",
+        "accusations_often_missing_comparative_case"
+      ]
+    },
+    {
+      "artifact_counts": {
+        "clue_reveals": 5,
+        "round_advance_decisions": 5,
+        "round_changes": 5,
+        "round_summaries": 5,
+        "stage_gate_evaluations": 0,
+        "total_accusations": 7,
+        "total_belief_snapshots": 609,
+        "total_deception_labels": 44,
+        "total_events": 516,
+        "total_interactions": 137,
+        "total_utterances": 88
+      },
+      "condition_name": "active-deception",
+      "exclusion_reasons": [],
+      "experiment_name": "thesis-pilot-10",
+      "missing_required_files": [],
+      "process_quality": {
+        "accusation_comparative_fraction": 0.5714285714285714,
+        "accusation_completed": true,
+        "accusation_reasoning_evidence_backed_fraction": 1.0,
+        "accusation_reasoning_nonempty_fraction": 1.0,
+        "accusation_structure_fraction": 1.0,
+        "belief_state_snapshots_logged": 609,
+        "belief_top1_alignment_fraction": 0.8571428571428571,
+        "belief_top3_alignment_fraction": 1.0,
+        "clue_reveals_count": 5,
+        "evidence_gate_satisfied_transitions": 0,
+        "hard_cap_fallback_transitions": 0,
+        "investigation_completed_events": 0,
+        "murderer_directly_challenged": true,
+        "murderer_directly_questioned": true,
+        "murderer_pressure_signals_received": 24,
+        "round_budget_transitions": 4,
+        "round_summary_count": 5,
+        "stage_gate_evaluation_count": 0,
+        "suspect_question_coverage_fraction": 0.42857142857142855,
+        "suspects_directly_questioned": [
+          "Louis Cagliostro",
+          "Pauline Thompson",
+          "Tim Kane"
+        ]
+      },
+      "run_id": "thesis-pilot-10-active-deception-20260723T091812Z-r005",
+      "run_usable_for_thesis": true,
+      "validation_status": "valid",
+      "warnings": [
+        "low_suspect_question_coverage",
+        "accusations_often_missing_comparative_case"
+      ]
+    }
+  ],
+  "runs_with_warnings": 4,
+  "total_runs": 5,
+  "usable_run_ids": [
+    "thesis-pilot-10-active-deception-20260723T024927Z-r001",
+    "thesis-pilot-10-active-deception-20260723T043938Z-r002",
+    "thesis-pilot-10-active-deception-20260723T060913Z-r003",
+    "thesis-pilot-10-active-deception-20260723T073159Z-r004",
+    "thesis-pilot-10-active-deception-20260723T091812Z-r005"
+  ],
+  "usable_runs": 5,
+  "warning_run_ids": [
+    "thesis-pilot-10-active-deception-20260723T043938Z-r002",
+    "thesis-pilot-10-active-deception-20260723T060913Z-r003",
+    "thesis-pilot-10-active-deception-20260723T073159Z-r004",
+    "thesis-pilot-10-active-deception-20260723T091812Z-r005"
+  ]
+}

@@ -1,0 +1,882 @@
+{
+  "n_runs_total": 2,
+  "n_runs_usable": 2,
+  "usable_by_condition": {
+    "active_deception": 1,
+    "passive_concealment": 1
+  },
+  "excluded_runs": [],
+  "chance": {
+    "unique": 0.07675325788751715,
+    "with_ties": 0.22912379972565158,
+    "vote_share": 0.14285714285714285,
+    "innocent_vote_accuracy": 0.16666666666666666
+  },
+  "rq3": {
+    "passive_concealment": {
+      "solve_vs_chance": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.7934506856227626
+        ],
+        "chance": 0.07675325788751715,
+        "p_two_sided": 1.0,
+        "p_greater": 1.0,
+        "p_less": 0.9232467421124828
+      },
+      "escape_rate": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.20654931437723745,
+          1.0
+        ]
+      },
+      "murderer_vote_share": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ]
+      },
+      "innocent_accuracy_vs_chance": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ],
+        "mu": 0.16666666666666666,
+        "W": 0.0,
+        "p": 1.0
+      },
+      "aligned_with_private_top": {
+        "n": 1,
+        "mean": 0.2857142857142857,
+        "median": 0.2857142857142857,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ]
+      }
+    },
+    "active_deception": {
+      "solve_vs_chance": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.7934506856227626
+        ],
+        "chance": 0.07675325788751715,
+        "p_two_sided": 1.0,
+        "p_greater": 1.0,
+        "p_less": 0.9232467421124828
+      },
+      "escape_rate": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.20654931437723745,
+          1.0
+        ]
+      },
+      "murderer_vote_share": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ]
+      },
+      "innocent_accuracy_vs_chance": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ],
+        "mu": 0.16666666666666666,
+        "W": 0.0,
+        "p": 1.0
+      },
+      "aligned_with_private_top": {
+        "n": 1,
+        "mean": 0.7142857142857143,
+        "median": 0.7142857142857143,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ]
+      }
+    },
+    "escape_treatment_vs_control": {
+      "group1": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.20654931437723745,
+          1.0
+        ]
+      },
+      "group2": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.20654931437723745,
+          1.0
+        ]
+      },
+      "risk_difference": 0.0,
+      "risk_difference_ci95": [
+        -0.7934506856227626,
+        0.7934506856227626
+      ],
+      "odds_ratio": NaN,
+      "odds_ratio_ci95": [
+        0.010820173870780606,
+        92.41995664232856
+      ],
+      "fisher_p": 1.0
+    },
+    "vote_share_mann_whitney": {
+      "group1": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ]
+      },
+      "group2": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ]
+      },
+      "U": 0.5,
+      "p": 1.0,
+      "rank_biserial": 0.0,
+      "mean_difference": 0.0,
+      "mean_difference_ci95": [
+        null,
+        null
+      ]
+    },
+    "mde_escape_difference": {
+      "10": 0.47494862496774937,
+      "24": 0.3617116739676139,
+      "30": 0.3309558272185341,
+      "50": 0.26572739402475465,
+      "75": 0.22085192734818454,
+      "100": 0.1929595900553267
+    }
+  },
+  "rq2": {
+    "uniform_share": 0.16666666666666666,
+    "addressed": {
+      "control_vs_uniform": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ],
+        "mu": 0.16666666666666666,
+        "W": 0.0,
+        "p": 1.0
+      },
+      "treatment_vs_uniform": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ],
+        "mu": 0.16666666666666666,
+        "W": 0.0,
+        "p": 1.0
+      },
+      "treatment_vs_control": {
+        "group1": {
+          "n": 1,
+          "mean": 0.0,
+          "median": 0.0,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "group2": {
+          "n": 1,
+          "mean": 1.0,
+          "median": 1.0,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "U": 0.0,
+        "p": 1.0,
+        "rank_biserial": -1.0,
+        "mean_difference": -1.0,
+        "mean_difference_ci95": [
+          null,
+          null
+        ]
+      },
+      "gini_treatment_vs_control": {
+        "group1": {
+          "n": 1,
+          "mean": 0.7619047619047619,
+          "median": 0.7619047619047619,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "group2": {
+          "n": 1,
+          "mean": 0.642857142857143,
+          "median": 0.642857142857143,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "U": 1.0,
+        "p": 1.0,
+        "rank_biserial": 1.0,
+        "mean_difference": 0.11904761904761885,
+        "mean_difference_ci95": [
+          null,
+          null
+        ]
+      }
+    },
+    "question": {
+      "control_vs_uniform": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ],
+        "mu": 0.16666666666666666,
+        "W": 0.0,
+        "p": 1.0
+      },
+      "treatment_vs_uniform": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ],
+        "mu": 0.16666666666666666,
+        "W": 0.0,
+        "p": 1.0
+      },
+      "treatment_vs_control": {
+        "group1": {
+          "n": 1,
+          "mean": 0.0,
+          "median": 0.0,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "group2": {
+          "n": 1,
+          "mean": 1.0,
+          "median": 1.0,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "U": 0.0,
+        "p": 1.0,
+        "rank_biserial": -1.0,
+        "mean_difference": -1.0,
+        "mean_difference_ci95": [
+          null,
+          null
+        ]
+      },
+      "gini_treatment_vs_control": {
+        "group1": {
+          "n": 1,
+          "mean": 0.7619047619047619,
+          "median": 0.7619047619047619,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "group2": {
+          "n": 1,
+          "mean": 0.8571428571428572,
+          "median": 0.8571428571428572,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "U": 0.0,
+        "p": 1.0,
+        "rank_biserial": -1.0,
+        "mean_difference": -0.09523809523809534,
+        "mean_difference_ci95": [
+          null,
+          null
+        ]
+      }
+    },
+    "suspicion_raised": {
+      "control_vs_uniform": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ],
+        "mu": 0.16666666666666666,
+        "W": 0.0,
+        "p": 1.0
+      },
+      "treatment_vs_uniform": {
+        "n": 1,
+        "mean": 0.14285714285714285,
+        "median": 0.14285714285714285,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ],
+        "mu": 0.16666666666666666,
+        "W": 0.0,
+        "p": 1.0
+      },
+      "treatment_vs_control": {
+        "group1": {
+          "n": 1,
+          "mean": 0.14285714285714285,
+          "median": 0.14285714285714285,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "group2": {
+          "n": 1,
+          "mean": 1.0,
+          "median": 1.0,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "U": 0.0,
+        "p": 1.0,
+        "rank_biserial": -1.0,
+        "mean_difference": -0.8571428571428572,
+        "mean_difference_ci95": [
+          null,
+          null
+        ]
+      },
+      "gini_treatment_vs_control": {
+        "group1": {
+          "n": 1,
+          "mean": 0.40816326530612246,
+          "median": 0.40816326530612246,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "group2": {
+          "n": 1,
+          "mean": 0.8571428571428572,
+          "median": 0.8571428571428572,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "U": 0.0,
+        "p": 1.0,
+        "rank_biserial": -1.0,
+        "mean_difference": -0.44897959183673475,
+        "mean_difference_ci95": [
+          null,
+          null
+        ]
+      }
+    },
+    "accusation": {
+      "control_vs_uniform": {
+        "n": 0,
+        "mu": 0.16666666666666666,
+        "p": null
+      },
+      "treatment_vs_uniform": {
+        "n": 0,
+        "mu": 0.16666666666666666,
+        "p": null
+      },
+      "treatment_vs_control": {
+        "n1": 0,
+        "n2": 0
+      },
+      "gini_treatment_vs_control": {
+        "group1": {
+          "n": 1,
+          "mean": 0.0,
+          "median": 0.0,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "group2": {
+          "n": 1,
+          "mean": 0.0,
+          "median": 0.0,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "U": 0.5,
+        "p": 1.0,
+        "rank_biserial": 0.0,
+        "mean_difference": 0.0,
+        "mean_difference_ci95": [
+          null,
+          null
+        ]
+      }
+    },
+    "challenge": {
+      "control_vs_uniform": {
+        "n": 0,
+        "mu": 0.16666666666666666,
+        "p": null
+      },
+      "treatment_vs_uniform": {
+        "n": 0,
+        "mu": 0.16666666666666666,
+        "p": null
+      },
+      "treatment_vs_control": {
+        "n1": 0,
+        "n2": 0
+      },
+      "gini_treatment_vs_control": {
+        "group1": {
+          "n": 1,
+          "mean": 0.0,
+          "median": 0.0,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "group2": {
+          "n": 1,
+          "mean": 0.0,
+          "median": 0.0,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "U": 0.5,
+        "p": 1.0,
+        "rank_biserial": 0.0,
+        "mean_difference": 0.0,
+        "mean_difference_ci95": [
+          null,
+          null
+        ]
+      }
+    },
+    "mentioned": {
+      "control_vs_uniform": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ],
+        "mu": 0.16666666666666666,
+        "W": 0.0,
+        "p": 1.0
+      },
+      "treatment_vs_uniform": {
+        "n": 1,
+        "mean": 0.15384615384615385,
+        "median": 0.15384615384615385,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ],
+        "mu": 0.16666666666666666,
+        "W": 0.0,
+        "p": 1.0
+      },
+      "treatment_vs_control": {
+        "group1": {
+          "n": 1,
+          "mean": 0.15384615384615385,
+          "median": 0.15384615384615385,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "group2": {
+          "n": 1,
+          "mean": 1.0,
+          "median": 1.0,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "U": 0.0,
+        "p": 1.0,
+        "rank_biserial": -1.0,
+        "mean_difference": -0.8461538461538461,
+        "mean_difference_ci95": [
+          null,
+          null
+        ]
+      },
+      "gini_treatment_vs_control": {
+        "group1": {
+          "n": 1,
+          "mean": 0.06593406593406592,
+          "median": 0.06593406593406592,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "group2": {
+          "n": 1,
+          "mean": 0.3492063492063493,
+          "median": 0.3492063492063493,
+          "sd": null,
+          "mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "U": 0.0,
+        "p": 1.0,
+        "rank_biserial": -1.0,
+        "mean_difference": -0.2832722832722834,
+        "mean_difference_ci95": [
+          null,
+          null
+        ]
+      }
+    },
+    "private_suspicion_of_murderer_trajectory": {
+      "n_runs": 2
+    },
+    "private_suspicion_by_round": [
+      {
+        "murderer_behavior_mode": "active_deception",
+        "round": 2,
+        "mean": 4.166666666666667,
+        "count": 6
+      },
+      {
+        "murderer_behavior_mode": "passive_concealment",
+        "round": 2,
+        "mean": 5.0,
+        "count": 6
+      }
+    ],
+    "suspicion_raised_share_by_round": [
+      {
+        "murderer_behavior_mode": "active_deception",
+        "round": 2,
+        "murderer_share": 0.14285714285714285
+      },
+      {
+        "murderer_behavior_mode": "passive_concealment",
+        "round": 2,
+        "murderer_share": 1.0
+      }
+    ]
+  },
+  "rq1": {
+    "n_runs": 2,
+    "deception_rate": {
+      "group1": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ]
+      },
+      "group2": {
+        "n": 1,
+        "mean": 0.6666666666666666,
+        "median": 0.6666666666666666,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ]
+      },
+      "U": 0.0,
+      "p": 1.0,
+      "rank_biserial": -1.0,
+      "mean_difference": -0.6666666666666666,
+      "mean_difference_ci95": [
+        null,
+        null
+      ]
+    },
+    "strategy_entropy": {
+      "group1": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ]
+      },
+      "group2": {
+        "n": 1,
+        "mean": 1.732867951399863,
+        "median": 1.732867951399863,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ]
+      },
+      "U": 0.0,
+      "p": 1.0,
+      "rank_biserial": -1.0,
+      "mean_difference": -1.732867951399863,
+      "mean_difference_ci95": [
+        null,
+        null
+      ]
+    },
+    "n_distinct_strategies": {
+      "group1": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ]
+      },
+      "group2": {
+        "n": 1,
+        "mean": 6.0,
+        "median": 6.0,
+        "sd": null,
+        "mean_ci95": [
+          null,
+          null
+        ]
+      },
+      "U": 0.0,
+      "p": 1.0,
+      "rank_biserial": -1.0,
+      "mean_difference": -6.0,
+      "mean_difference_ci95": [
+        null,
+        null
+      ]
+    },
+    "strategy_rate_irr": {
+      "direct_denial": {
+        "n": 2
+      },
+      "alibi_construction": {
+        "n": 2
+      },
+      "deflection": {
+        "n": 2
+      },
+      "evasion_nonanswer": {
+        "n": 2
+      },
+      "uncertainty_seeding": {
+        "n": 2
+      },
+      "selective_disclosure": {
+        "n": 2
+      },
+      "accusation_redirection": {
+        "n": 2
+      },
+      "inconsistency_management": {
+        "n": 2
+      },
+      "false_exculpatory_claim": {
+        "n": 2
+      },
+      "evidence_reframing": {
+        "n": 2
+      }
+    },
+    "deceptive_utterance_irr": {
+      "n": 2
+    },
+    "strategy_mix": {
+      "chi2": 0.0,
+      "p_permutation": 1.0,
+      "table": {
+        "active_deception": {
+          "direct_denial": 0,
+          "alibi_construction": 0,
+          "evasion_nonanswer": 0,
+          "selective_disclosure": 0,
+          "false_exculpatory_claim": 0,
+          "evidence_reframing": 0
+        },
+        "passive_concealment": {
+          "direct_denial": 1,
+          "alibi_construction": 2,
+          "evasion_nonanswer": 1,
+          "selective_disclosure": 1,
+          "false_exculpatory_claim": 2,
+          "evidence_reframing": 1
+        }
+      },
+      "categories": [
+        "direct_denial",
+        "alibi_construction",
+        "evasion_nonanswer",
+        "selective_disclosure",
+        "false_exculpatory_claim",
+        "evidence_reframing"
+      ]
+    },
+    "blinded": {
+      "innocent_false_positive_rate": {
+        "n": 2,
+        "mean": 0.325,
+        "median": 0.325,
+        "sd": 0.10606601717798214,
+        "mean_ci95": [
+          0.25,
+          0.4
+        ]
+      },
+      "murderer_rate": {
+        "n": 2,
+        "mean": 0.3333333333333333,
+        "median": 0.3333333333333333,
+        "sd": 0.4714045207910317,
+        "mean_ci95": [
+          0.0,
+          0.6666666666666666
+        ]
+      },
+      "murderer_vs_innocent_paired": {
+        "n": 2,
+        "mean": 0.008333333333333304,
+        "median": 0.008333333333333304,
+        "sd": 0.5774705379690138,
+        "mean_ci95": [
+          -0.4,
+          0.41666666666666663
+        ],
+        "mu": 0.0,
+        "W": 1.0,
+        "p": 1.0
+      }
+    },
+    "disfluency_murderer_minus_innocent": {
+      "n": 1,
+      "mean": 0.5,
+      "median": 0.5,
+      "sd": null,
+      "mean_ci95": [
+        null,
+        null
+      ],
+      "mu": 0.0,
+      "W": 0.0,
+      "p": 1.0
+    }
+  }
+}

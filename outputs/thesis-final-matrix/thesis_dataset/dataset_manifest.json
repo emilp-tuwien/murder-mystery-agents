@@ -3,6 +3,7 @@
   "experiment_dir": "outputs/thesis-final-matrix",
   "files": {
     "accusations": "thesis_dataset/accusations.csv",
+    "beliefs": "thesis_dataset/beliefs.csv",
     "conditions": "thesis_dataset/conditions.csv",
     "deception_labels": "thesis_dataset/deception_labels.csv",
     "events": "thesis_dataset/events.csv",
@@ -10,11 +11,12 @@
     "runs": "thesis_dataset/runs.csv",
     "utterances": "thesis_dataset/utterances.csv"
   },
-  "total_accusations": 0,
-  "total_conditions": 4,
-  "total_deception_labels": 0,
-  "total_events": 0,
-  "total_interactions": 0,
-  "total_runs": 0,
-  "total_utterances": 0
+  "total_accusations": 49,
+  "total_belief_snapshots": 4263,
+  "total_conditions": 2,
+  "total_deception_labels": 246,
+  "total_events": 3809,
+  "total_interactions": 897,
+  "total_runs": 8,
+  "total_utterances": 616
 }

@@ -1,0 +1,9 @@
+turn,round,phase,stage,selected_speaker,selection_reason,is_direct_address
+1,1,introduction,introduction,Harold Chun,Introduction (7 remaining),False
+2,1,introduction,introduction,Bobby Herrerra,Introduction (6 remaining),False
+3,1,introduction,introduction,Pauline Thompson,Introduction (5 remaining),False
+4,1,introduction,introduction,Louis Cagliostro,Introduction (4 remaining),False
+5,1,introduction,introduction,Tim Kane,Introduction (3 remaining),False
+6,1,introduction,introduction,Margaret Chun,Introduction (2 remaining),False
+7,1,introduction,introduction,Fiona McAllister,Introduction (1 remaining),False
+8,2,accusation,accusation,Bobby Herrerra,"Tie-breaker: Among the tied players, Bobby Herrerra offers a new, concrete piece of information – the checkbook evidence linking Louis to large payments – that can immediately steer the investigation. He has not yet spoken in this session, making him the least active participant. The other tied candidates either have spoken already or are providing information that is less directly actionable. Therefore, Bobby should be chosen to speak next.",False

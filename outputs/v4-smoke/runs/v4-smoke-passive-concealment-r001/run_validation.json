@@ -1,0 +1,13 @@
+{
+  "run_id": "v4-smoke-passive-concealment-r001",
+  "run_usable": true,
+  "rq1_usable": true,
+  "checks": {
+    "completed": true,
+    "clues_revealed_once_on_schedule": true,
+    "all_accusations_valid": true,
+    "llm_failures_within_limit": true,
+    "fallback_utterances_within_limit": true,
+    "murderer_spoke_enough": true
+  }
+}

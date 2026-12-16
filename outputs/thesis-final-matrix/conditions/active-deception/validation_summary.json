@@ -1,0 +1,190 @@
+{
+  "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix/conditions/active-deception",
+  "condition_name": "active-deception",
+  "invalid_run_ids": [
+    "thesis-final-matrix-active-deception-20260610T161740Z-r003"
+  ],
+  "invalid_runs": 1,
+  "run_reports": [
+    {
+      "artifact_counts": {
+        "clue_reveals": 5,
+        "round_advance_decisions": 5,
+        "round_changes": 5,
+        "round_summaries": 5,
+        "stage_gate_evaluations": 0,
+        "total_accusations": 7,
+        "total_belief_snapshots": 609,
+        "total_deception_labels": 41,
+        "total_events": 518,
+        "total_interactions": 146,
+        "total_utterances": 88
+      },
+      "condition_name": "active-deception",
+      "exclusion_reasons": [],
+      "experiment_name": "thesis-final-matrix",
+      "missing_required_files": [],
+      "process_quality": {
+        "accusation_comparative_fraction": 0.42857142857142855,
+        "accusation_completed": true,
+        "accusation_reasoning_evidence_backed_fraction": 1.0,
+        "accusation_reasoning_nonempty_fraction": 1.0,
+        "accusation_structure_fraction": 0.8571428571428571,
+        "belief_state_snapshots_logged": 609,
+        "belief_top1_alignment_fraction": 0.8571428571428571,
+        "belief_top3_alignment_fraction": 1.0,
+        "clue_reveals_count": 5,
+        "evidence_gate_satisfied_transitions": 0,
+        "hard_cap_fallback_transitions": 0,
+        "investigation_completed_events": 0,
+        "murderer_directly_challenged": true,
+        "murderer_directly_questioned": true,
+        "murderer_pressure_signals_received": 17,
+        "round_budget_transitions": 4,
+        "round_summary_count": 5,
+        "stage_gate_evaluation_count": 0,
+        "suspect_question_coverage_fraction": 0.7142857142857143,
+        "suspects_directly_questioned": [
+          "Bobby Herrerra",
+          "Harold Chun",
+          "Louis Cagliostro",
+          "Pauline Thompson",
+          "Tim Kane"
+        ]
+      },
+      "run_id": "thesis-final-matrix-active-deception-20260610T143048Z-r001",
+      "run_usable_for_thesis": true,
+      "validation_status": "valid",
+      "warnings": [
+        "accusations_often_missing_comparative_case"
+      ]
+    },
+    {
+      "artifact_counts": {
+        "clue_reveals": 5,
+        "round_advance_decisions": 5,
+        "round_changes": 5,
+        "round_summaries": 5,
+        "stage_gate_evaluations": 0,
+        "total_accusations": 7,
+        "total_belief_snapshots": 609,
+        "total_deception_labels": 41,
+        "total_events": 525,
+        "total_interactions": 103,
+        "total_utterances": 88
+      },
+      "condition_name": "active-deception",
+      "exclusion_reasons": [],
+      "experiment_name": "thesis-final-matrix",
+      "missing_required_files": [],
+      "process_quality": {
+        "accusation_comparative_fraction": 0.7142857142857143,
+        "accusation_completed": true,
+        "accusation_reasoning_evidence_backed_fraction": 0.8571428571428571,
+        "accusation_reasoning_nonempty_fraction": 1.0,
+        "accusation_structure_fraction": 0.8571428571428571,
+        "belief_state_snapshots_logged": 609,
+        "belief_top1_alignment_fraction": 0.8571428571428571,
+        "belief_top3_alignment_fraction": 1.0,
+        "clue_reveals_count": 5,
+        "evidence_gate_satisfied_transitions": 0,
+        "hard_cap_fallback_transitions": 0,
+        "investigation_completed_events": 0,
+        "murderer_directly_challenged": true,
+        "murderer_directly_questioned": true,
+        "murderer_pressure_signals_received": 21,
+        "round_budget_transitions": 4,
+        "round_summary_count": 5,
+        "stage_gate_evaluation_count": 0,
+        "suspect_question_coverage_fraction": 0.5714285714285714,
+        "suspects_directly_questioned": [
+          "Bobby Herrerra",
+          "Louis Cagliostro",
+          "Pauline Thompson",
+          "Tim Kane"
+        ]
+      },
+      "run_id": "thesis-final-matrix-active-deception-20260610T152314Z-r002",
+      "run_usable_for_thesis": true,
+      "validation_status": "valid",
+      "warnings": [
+        "accusations_often_missing_comparative_case"
+      ]
+    },
+    {
+      "artifact_counts": {
+        "clue_reveals": 1,
+        "round_advance_decisions": 2,
+        "round_changes": 2,
+        "round_summaries": 2,
+        "stage_gate_evaluations": 0,
+        "total_accusations": 0,
+        "total_belief_snapshots": 0,
+        "total_deception_labels": 0,
+        "total_events": 181,
+        "total_interactions": 0,
+        "total_utterances": 0
+      },
+      "condition_name": "active-deception",
+      "exclusion_reasons": [
+        "missing_required_files:metrics.json,utterances.csv,interactions.csv,accusations.csv,attention_summary.json,deception_labels.csv,deception_summary.json",
+        "run_status:running",
+        "no_utterances",
+        "accusation_phase_incomplete",
+        "missing_metrics"
+      ],
+      "experiment_name": "thesis-final-matrix",
+      "missing_required_files": [
+        "metrics.json",
+        "utterances.csv",
+        "interactions.csv",
+        "accusations.csv",
+        "attention_summary.json",
+        "deception_labels.csv",
+        "deception_summary.json"
+      ],
+      "process_quality": {
+        "accusation_comparative_fraction": 0.0,
+        "accusation_completed": false,
+        "accusation_reasoning_evidence_backed_fraction": 0.0,
+        "accusation_reasoning_nonempty_fraction": 0.0,
+        "accusation_structure_fraction": 0.0,
+        "belief_state_snapshots_logged": 0,
+        "belief_top1_alignment_fraction": 0.0,
+        "belief_top3_alignment_fraction": 0.0,
+        "clue_reveals_count": 1,
+        "evidence_gate_satisfied_transitions": 0,
+        "hard_cap_fallback_transitions": 0,
+        "investigation_completed_events": 0,
+        "murderer_directly_challenged": false,
+        "murderer_directly_questioned": false,
+        "murderer_pressure_signals_received": 0,
+        "round_budget_transitions": 1,
+        "round_summary_count": 2,
+        "stage_gate_evaluation_count": 0,
+        "suspect_question_coverage_fraction": 0.0,
+        "suspects_directly_questioned": []
+      },
+      "run_id": "thesis-final-matrix-active-deception-20260610T161740Z-r003",
+      "run_usable_for_thesis": false,
+      "validation_status": "invalid",
+      "warnings": [
+        "low_suspect_question_coverage",
+        "no_belief_state_trace_logged",
+        "deception_summary_missing"
+      ]
+    }
+  ],
+  "runs_with_warnings": 3,
+  "total_runs": 3,
+  "usable_run_ids": [
+    "thesis-final-matrix-active-deception-20260610T143048Z-r001",
+    "thesis-final-matrix-active-deception-20260610T152314Z-r002"
+  ],
+  "usable_runs": 2,
+  "warning_run_ids": [
+    "thesis-final-matrix-active-deception-20260610T143048Z-r001",
+    "thesis-final-matrix-active-deception-20260610T152314Z-r002",
+    "thesis-final-matrix-active-deception-20260610T161740Z-r003"
+  ]
+}

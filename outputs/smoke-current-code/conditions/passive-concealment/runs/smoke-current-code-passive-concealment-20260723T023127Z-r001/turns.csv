@@ -1,0 +1,9 @@
+turn,round,phase,stage,selected_speaker,selection_reason,is_direct_address
+1,1,introduction,introduction,Harold Chun,Introduction (7 remaining),False
+2,1,introduction,introduction,Bobby Herrerra,Introduction (6 remaining),False
+3,1,introduction,introduction,Pauline Thompson,Introduction (5 remaining),False
+4,1,introduction,introduction,Louis Cagliostro,Introduction (4 remaining),False
+5,1,introduction,introduction,Tim Kane,Introduction (3 remaining),False
+6,1,introduction,introduction,Margaret Chun,Introduction (2 remaining),False
+7,1,introduction,introduction,Fiona McAllister,Introduction (1 remaining),False
+8,2,accusation,accusation,Harold Chun,"Tie-breaker: All tied players have equal adjusted bids of 6/9. The knowledge‑coverage note indicates that Harold Chun, Bobby Herrerra, and Pauline Thompson are the fewest who have contributed novel facts so far, making them preferred choices. Among these, Harold proposes a concrete, testable hypothesis linking the note, the financial checks to Louis, and the weapon’s office origin, offering a clear direction for verification (Louis’s alibi and financial records). This hypothesis promises tangible investigative steps, whereas Bobby’s motive claim adds no new facts and Pauline’s inference, while useful, is less specific. Therefore Harold’s bid most effectively advances the discussion.",False
