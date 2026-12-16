@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 import re
+import threading
 import numpy as np
 
 # ============================================================================
@@ -26,32 +27,54 @@ MAX_SECTION_CHARS = 600   # Max chars per prompt section
 
 EVIDENCE_TAGS = ["motive", "means", "opportunity", "contradiction", "timeline", "alibi"]
 
-CATEGORY_PATTERNS = {
+# Generic baseline patterns that apply to any murder mystery scenario.
+# Scenario-specific vocabulary is loaded separately (see configure_scenario_patterns).
+# Do NOT add location names, prop names, or character-specific items here.
+_BASE_CATEGORY_PATTERNS: dict = {
     "motive": [
         "motive", "wanted", "needed", "money", "inherit", "loan", "love", "affair",
-        "jealous", "hate", "profit", "gold", "debt", "fired", "desperate", "freedom"
+        "jealous", "hate", "profit", "debt", "fired", "desperate", "freedom", "blackmail",
     ],
     "means": [
-        "weapon", "corkscrew", "candlestick", "pill", "pills", "poison", "wire", "electric",
-        "switch", "knife", "blood", "gift", "inscribed"
+        "weapon", "pill", "pills", "poison", "wire", "electric", "switch", "knife", "blood",
     ],
     "opportunity": [
-        "saw", "with", "near", "rose garden", "wine vault", "gazebo", "room", "study",
-        "farmhouse", "vault", "alone", "entered", "followed", "found", "at the scene"
+        "saw", "with", "near", "room", "alone", "entered", "followed", "found", "at the scene",
+        "study", "left early", "slipped out",
     ],
     "contradiction": [
         "contradict", "odd", "however", "but", "doesn't fit", "does not fit", "lie", "lying",
-        "inconsistent", "different", "surprised", "booming", "opposite"
+        "inconsistent", "different", "surprised", "opposite",
     ],
     "timeline": [
         "am", "pm", "around", "at ", ":", "before", "after", "earlier", "later", "when",
-        "from ", "until", "between", "today", "tonight"
+        "from ", "until", "between", "today", "tonight",
     ],
     "alibi": [
         "alibi", "i was", "i had been", "i have been", "could not have", "did not kill",
-        "innocent", "was nowhere near", "can attest", "with me", "unconscious", "not there"
+        "innocent", "was nowhere near", "can attest", "with me", "unconscious", "not there",
     ],
 }
+
+# Active patterns for the current run. Starts as a copy of the base and is
+# extended with scenario-specific terms by configure_scenario_patterns().
+CATEGORY_PATTERNS: dict = {tag: list(terms) for tag, terms in _BASE_CATEGORY_PATTERNS.items()}
+
+
+def configure_scenario_patterns(supplement: dict) -> None:
+    """Merge scenario-specific keyword lists into the active CATEGORY_PATTERNS.
+
+    Called once per run when the scenario directory is resolved. `supplement`
+    maps each evidence tag to a list of additional keyword strings to match.
+    Unknown tags in the supplement are ignored so stale YAML keys don't break.
+    """
+    global CATEGORY_PATTERNS
+    # Reset to base first so re-running with a different scenario is safe.
+    CATEGORY_PATTERNS = {tag: list(terms) for tag, terms in _BASE_CATEGORY_PATTERNS.items()}
+    for tag, keywords in supplement.items():
+        if tag in CATEGORY_PATTERNS and isinstance(keywords, list):
+            existing = set(CATEGORY_PATTERNS[tag])
+            CATEGORY_PATTERNS[tag].extend(kw for kw in keywords if kw not in existing)
 
 
 # ============================================================================
@@ -63,11 +86,14 @@ class SharedHistory:
     Keeps only the last K_HISTORY dialogue turns.
     """
     _instance = None
-    
+    _lock = threading.Lock()
+
     def __new__(cls):
         if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._history: List[Dict] = []
+            with cls._lock:
+                if cls._instance is None:
+                    cls._instance = super().__new__(cls)
+                    cls._instance._history: List[Dict] = []
         return cls._instance
     
     @classmethod

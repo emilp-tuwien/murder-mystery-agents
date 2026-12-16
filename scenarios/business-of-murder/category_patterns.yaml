@@ -1,0 +1,49 @@
+# Scenario-specific keyword supplement for "The Business of Murder".
+# These are merged with the generic _BASE_CATEGORY_PATTERNS at run startup.
+# Add any term that actually appears in transcripts, clues, or round descriptions.
+
+motive:
+  - thesis
+  - formula
+  - option pricing
+  - black-scholes
+  - research
+  - publish
+  - publishing
+  - disk
+  - data disk
+  - gambling
+  - tenure
+  - pay up
+  - checkbook
+  - owes
+  - owed
+
+means:
+  - paperweight
+  - marble
+  - bludgeon
+  - blow
+  - cracked
+  - skull
+  - bathtub
+  - sink
+
+opportunity:
+  - stairwell
+  - fire escape
+  - bathroom
+  - apartment
+  - hallway
+  - hall
+  - office party
+  - parking
+  - lobby
+  - building
+  - outside
+
+contradiction:
+  - unzipped
+  - ajar
+  - unlocked
+  - zipper

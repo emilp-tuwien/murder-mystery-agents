@@ -5,7 +5,7 @@ from pathlib import Path
 import PyPDF2
 
 from scenarios import ScenarioConfig
-from utils.dialogue_analysis import detect_direct_address
+from utils.dialogue_analysis import detect_direct_address, detect_direct_address_llm
 
 
 class SpeakerDecision(BaseModel):
@@ -170,9 +170,18 @@ Create bullet points of key facts revealed (max 15 bullets):"""),
         last_speaker = state.get("last_speaker")
         available = [n for n in self.agent_names if n != last_speaker] if last_speaker else self.agent_names
         
-        # FIRST: Check for direct address using explicit pattern matching
+        # FIRST: Check for direct address using explicit pattern matching, then
+        # fall back to an LLM judgement for ambiguous question + name combinations
+        # (e.g., "Margaret, did you notice anyone slip into the bathroom?").
         if last_utterance:
             directly_addressed = detect_direct_address(last_utterance["text"], available)
+            if not directly_addressed:
+                directly_addressed = detect_direct_address_llm(
+                    self.llm,
+                    last_utterance["text"],
+                    available,
+                    last_speaker=last_speaker,
+                )
             if directly_addressed:
                 return SpeakerDecision(
                     reasoning=f"{directly_addressed} was directly addressed by {last_speaker}",

@@ -134,6 +134,11 @@ def load_murderer_strategy(roles_dir: Path, character_name: str) -> str:
     return _load_role_file(roles_dir, character_name, "murderer_strategy.md")
 
 
+def load_speaking_style(roles_dir: Path, character_name: str) -> str:
+    """Load optional per-character speaking-style hint used in the think() prompt."""
+    return _load_role_file(roles_dir, character_name, "speaking_style.txt")
+
+
 def detect_murderer(roles_dir: Path, character_name: str) -> bool:
     """
     Detect if a character is the murderer by checking their round 1 description.

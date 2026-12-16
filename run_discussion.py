@@ -188,9 +188,21 @@ def run_game_from_config(config: RunConfig, event_sink=None) -> dict:
             runtime_sink = event_sink
             ui_store = None
 
-    from memory.agent_memory import SharedHistory
+    from memory.agent_memory import SharedHistory, configure_scenario_patterns
 
     SharedHistory.reset()
+
+    scenario_dir = config.resolved_scenario_path()
+    if scenario_dir is not None:
+        patterns_file = Path(scenario_dir).parent / "category_patterns.yaml"
+        if patterns_file.exists():
+            import yaml as _yaml
+            with patterns_file.open("r", encoding="utf-8") as _fh:
+                _supplement = _yaml.safe_load(_fh) or {}
+            configure_scenario_patterns(_supplement)
+            print(f"Scenario category patterns loaded from {patterns_file.name}")
+        else:
+            configure_scenario_patterns({})  # reset to base
 
     agents = {}
     murderer_name = None

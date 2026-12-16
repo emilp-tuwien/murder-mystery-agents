@@ -32,8 +32,8 @@ def _retry_with_backoff(func, max_retries: int = 5, base_delay: float = 2.0):
             else:
                 # Not a rate limit error, re-raise
                 raise
-    # If all retries failed, raise the last exception
-    raise Exception(f"Max retries ({max_retries}) exceeded for rate limit")
+    # If all retries failed, re-raise the last rate-limit exception with its original traceback
+    raise
 
 
 class ThinkResult(BaseModel):
@@ -81,7 +81,8 @@ class Agent:
         self.accumulated_knowledge = ""  # Knowledge accumulated across rounds
         self.confession = ""  # Loaded after accusation phase
         self.murderer_strategy = ""
-        self.questions_asked_to: set = set()  # Track who we've asked questions to (can only ask each agent once)
+        self.speaking_style = self._load_speaking_style()
+        self.questions_asked_to: set = set()  # Track who we've asked questions to this round (reset each round)
         self.facts_revealed: List[str] = []  # Track facts this agent has already revealed
         self.topics_discussed: set = set()  # Track topics to avoid repetition
         
@@ -209,6 +210,14 @@ class Agent:
         self.murderer_strategy = load_murderer_strategy(self.roles_dir, self.name)
         return self.murderer_strategy
 
+    def _load_speaking_style(self) -> str:
+        """Load the per-character speaking-style hint, or fall back to a generic default."""
+        from utils.agent_helper import load_speaking_style
+        style = load_speaking_style(self.roles_dir, self.name)
+        if style:
+            return style
+        return "Be selective. Speak only when your move clearly improves the investigation or your position."
+
     def _format_history(self, history: List[dict]) -> str:
         """Use shared history window for prompts (last K_HISTORY turns only)."""
         return self.memory.shared_history.render_for_prompt()
@@ -242,15 +251,7 @@ class Agent:
             else:
                 break
 
-        strategy_map = {
-            "Dr Chelsea Barren": "You are sharp, analytical, and status-conscious. Speak when you can expose a contradiction, propose a theory, or exploit a weak alibi. Stay quiet if you would only repeat the room.",
-            "Enrique Graves": "You are risk-aware and self-protective. Prefer silence unless challenged, directly questioned, or you need to redirect suspicion with a concrete point.",
-            "Kathryn Lawless": "You are careful, observant, and selective. Hold back unless you can materially improve the investigation or defend yourself precisely.",
-            "Michael Nightshade": "You are opportunistic and persuasive. Speak when you can steer the narrative, pressure another suspect, or gain advantage, but do not jump in without leverage.",
-            "Norman D'Adly": "You are reactive, emotional, and more likely to speak when provoked, accused, or contradicted. Otherwise, let stronger evidence emerge first.",
-            "Vicki D'Adly": "You are defensive and strategic. Speak when you must protect yourself, challenge a threat, or exploit another person's mistake; otherwise conserve your position.",
-        }
-        strategy_guidance = strategy_map.get(self.name, "Be selective. Speak only when your move clearly improves the investigation or your position.")
+        strategy_guidance = self.speaking_style
         
         if phase == "introduction" and current_round == 1:
             msgs = [
