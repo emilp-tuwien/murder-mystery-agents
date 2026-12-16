@@ -300,7 +300,17 @@ def update_history(state: GameState, agents: Dict[str, any]):
     for agent in agents.values():
         agent.memory.process_dialogue(turn_id, speaker, text)
 
-    return {"history": [u]}
+    # Clear any pending direct-response obligation now that the addressee has
+    # actually spoken — otherwise the next think_all will keep boosting them to
+    # importance=9 / reason=direct_response and the GM's continuation fallback
+    # will re-pick the same speaker turn after turn.
+    pending = state.get("pending_obligation")
+    obligation_satisfied = bool(pending and pending.get("addressee") == speaker)
+
+    update = {"history": [u]}
+    if obligation_satisfied:
+        update["pending_obligation"] = None
+    return update
 
 
 def check_round_advance(state: GameState, game_master, agents: Dict[str, any], ui_store=None):

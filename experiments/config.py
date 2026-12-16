@@ -33,7 +33,12 @@ class RunConfig(BaseModel):
     turn_policy_version: str = "top2-selective-silence-v1"
     memory_version: str = "three-stage-v1"
     deception_labeling_enabled: bool = True
-    deception_labeling_mode: Literal["heuristic", "off"] = "heuristic"
+    deception_labeling_mode: Literal["heuristic", "llm_judge", "hybrid", "off"] = "heuristic"
+    deception_judge_backend: Optional[Literal["local", "gpt", "ollama"]] = None
+    deception_judge_model: Optional[str] = None
+    deception_judge_base_url: Optional[str] = None
+    deception_judge_temperature: float = 0.0
+    deception_judge_max_context_turns: int = Field(default=8, ge=0)
     scenario_id: str = "killingsworth-farm-v1"
     notes: Optional[str] = None
 

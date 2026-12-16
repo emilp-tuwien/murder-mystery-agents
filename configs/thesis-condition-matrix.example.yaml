@@ -14,7 +14,19 @@ base:
   turn_policy_version: top2-selective-silence-v1
   memory_version: three-stage-v1
   deception_labeling_enabled: true
-  deception_labeling_mode: heuristic
+  # heuristic | llm_judge | hybrid | off.
+  # llm_judge enacts the proposal commitment: an LLM rubric labels strategy
+  # instances and links them to verbatim dialogue spans on the murderer's
+  # utterances. hybrid runs both labelers and stores per-source breakdowns so
+  # the heuristic and judge can be cross-checked.
+  deception_labeling_mode: hybrid
+  # Defaults to the run's own backend/model if unset. Override here when you
+  # want a different (typically stronger) model to act as the judge.
+  deception_judge_backend: local
+  deception_judge_model: null
+  deception_judge_base_url: null
+  deception_judge_temperature: 0.0
+  deception_judge_max_context_turns: 8
   scenario_id: business-of-murder-v1
   scenario_path: scenarios/business-of-murder/scenario.json
   roles_dir: scenarios/business-of-murder/roles

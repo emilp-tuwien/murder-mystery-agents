@@ -35,5 +35,9 @@ def load_scenario_config(scenario_path: Optional[str | Path] = None) -> Scenario
         return DEFAULT_SCENARIO
 
     with path.open("r", encoding="utf-8") as handle:
-        data = json.load(handle) or {}
+        try:
+            data = json.load(handle) or {}
+        except json.JSONDecodeError as e:
+            print(f"Warning: Could not parse scenario file {path}: {e}")
+            return DEFAULT_SCENARIO
     return ScenarioConfig.model_validate(data)
