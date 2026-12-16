@@ -1,0 +1,8 @@
+agent,is_murderer,questions_asked,questions_received,followups_asked,followups_received,justification_requests_asked,justification_requests_received,pressure_signals_asked,pressure_signals_received,mentions_made,mentions_received
+Harold Chun,False,0,0,0,0,0,0,22,14,26,21
+Bobby Herrerra,False,0,0,0,0,0,0,4,11,13,14
+Pauline Thompson,False,0,2,0,1,0,1,21,4,23,6
+Louis Cagliostro,False,0,6,0,3,0,3,21,27,29,44
+Tim Kane,True,8,1,4,0,4,0,3,19,16,26
+Margaret Chun,False,1,0,0,0,0,0,10,11,17,16
+Fiona McAllister,False,0,0,0,0,0,0,12,7,13,10

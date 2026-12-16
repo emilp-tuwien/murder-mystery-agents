@@ -1,0 +1,9 @@
+run_id,condition,murderer_behavior_mode,replicate,turn,round,speaker,speaker_is_murderer,selection_rule,n_bidders,n_speak_bids,max_importance,saturated,murderer_bid
+v4-smoke-active-deception-r001,active-deception,active_deception,1,8,2,Pauline Thompson,False,highest_bid+tiebreak,7,7,8,False,6.0
+v4-smoke-active-deception-r001,active-deception,active_deception,1,9,2,Louis Cagliostro,False,highest_bid,6,6,9,False,8.0
+v4-smoke-active-deception-r001,active-deception,active_deception,1,10,2,Pauline Thompson,False,forced_reply,1,1,9,,
+v4-smoke-active-deception-r001,active-deception,active_deception,1,11,2,Louis Cagliostro,False,forced_reply,1,1,9,,
+v4-smoke-passive-concealment-r001,passive-concealment,passive_concealment,1,8,2,Louis Cagliostro,False,highest_bid,7,6,9,False,3.0
+v4-smoke-passive-concealment-r001,passive-concealment,passive_concealment,1,9,2,Tim Kane,True,highest_bid,6,6,9,False,9.0
+v4-smoke-passive-concealment-r001,passive-concealment,passive_concealment,1,10,2,Pauline Thompson,False,highest_bid,6,6,9,False,
+v4-smoke-passive-concealment-r001,passive-concealment,passive_concealment,1,11,2,Tim Kane,True,forced_reply,1,1,9,,9.0

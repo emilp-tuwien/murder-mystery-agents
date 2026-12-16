@@ -1,0 +1,22 @@
+{
+  "dataset_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-pilot-10/thesis_dataset",
+  "experiment_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-pilot-10",
+  "files": {
+    "accusations": "thesis_dataset/accusations.csv",
+    "beliefs": "thesis_dataset/beliefs.csv",
+    "conditions": "thesis_dataset/conditions.csv",
+    "deception_labels": "thesis_dataset/deception_labels.csv",
+    "events": "thesis_dataset/events.csv",
+    "interactions": "thesis_dataset/interactions.csv",
+    "runs": "thesis_dataset/runs.csv",
+    "utterances": "thesis_dataset/utterances.csv"
+  },
+  "total_accusations": 70,
+  "total_belief_snapshots": 6090,
+  "total_conditions": 2,
+  "total_deception_labels": 337,
+  "total_events": 5150,
+  "total_interactions": 1405,
+  "total_runs": 10,
+  "total_utterances": 880
+}

@@ -1,0 +1,49 @@
+{
+  "conditions": [
+    {
+      "condition_description": null,
+      "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/smoke-current-code/conditions/passive-concealment",
+      "condition_name": "passive-concealment",
+      "invalid_runs": 0,
+      "planned_runs": 1,
+      "planned_runs_remaining": 0,
+      "remaining_to_final": 0,
+      "remaining_to_interim": 0,
+      "remaining_to_pilot": 0,
+      "runs_with_warnings": 1,
+      "total_runs": 1,
+      "usable_runs": 1
+    },
+    {
+      "condition_description": null,
+      "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/smoke-current-code/conditions/active-deception",
+      "condition_name": "active-deception",
+      "invalid_runs": 0,
+      "planned_runs": 1,
+      "planned_runs_remaining": 0,
+      "remaining_to_final": 0,
+      "remaining_to_interim": 0,
+      "remaining_to_pilot": 0,
+      "runs_with_warnings": 1,
+      "total_runs": 1,
+      "usable_runs": 1
+    }
+  ],
+  "experiment_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/smoke-current-code",
+  "experiment_name": "smoke-current-code",
+  "invalid_runs": 0,
+  "minimum_usable_runs_per_condition": 1,
+  "planned_total_runs": 2,
+  "recommendations": [
+    "Final threshold reached; freeze condition definitions, rebuild the thesis dataset, and start selecting qualitative transcript examples for the thesis chapters."
+  ],
+  "thresholds": {
+    "final_ready_runs_per_condition": 1,
+    "interim_ready_runs_per_condition": 1,
+    "pilot_ready_runs_per_condition": 1
+  },
+  "total_conditions": 2,
+  "total_runs": 2,
+  "usable_runs": 2,
+  "workflow_stage": "final_analysis_ready"
+}

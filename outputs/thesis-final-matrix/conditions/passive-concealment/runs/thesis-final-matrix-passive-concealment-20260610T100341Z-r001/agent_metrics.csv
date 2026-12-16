@@ -1,0 +1,8 @@
+agent,is_murderer,utterance_count,speaker_share,word_count,word_share,disfluency_count,disfluency_per_utterance,question_count,questions_received,mentions_received,attention_received
+Harold Chun,False,17,0.19318181818181818,1721,0.24801844646202623,0,0.0,1,1,31,32
+Bobby Herrerra,False,15,0.17045454545454544,1122,0.16169476869865976,0,0.0,1,3,16,19
+Pauline Thompson,False,10,0.11363636363636363,747,0.10765239948119326,0,0.0,2,1,18,19
+Louis Cagliostro,False,9,0.10227272727272728,877,0.12638708747658164,0,0.0,2,0,10,10
+Tim Kane,True,20,0.22727272727272727,1011,0.14569822741028968,0,0.0,2,1,54,55
+Margaret Chun,False,7,0.07954545454545454,775,0.11168756304943075,0,0.0,0,0,8,8
+Fiona McAllister,False,9,0.10227272727272728,676,0.0974203775760196,0,0.0,0,0,8,8

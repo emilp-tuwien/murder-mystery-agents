@@ -1,0 +1,134 @@
+{
+  "run_id": "v5-pilot-active-deception-r001",
+  "status": "completed",
+  "started_at": "2026-11-08T07:46:13.286292+00:00",
+  "config": {
+    "experiment_name": "v5-pilot",
+    "condition_name": "active-deception",
+    "replicate": 1,
+    "seed": 4242,
+    "output_root": "outputs",
+    "murderer_behavior_mode": "active_deception",
+    "scenario_path": "scenarios/business-of-murder/scenario.json",
+    "max_rounds": null,
+    "conversations_per_round": 20,
+    "transcript_window_turns": 40,
+    "private_notes_shown": 3,
+    "min_murderer_utterances": 3,
+    "min_speak_importance": 3,
+    "recent_speaker_window": 3,
+    "recent_speaker_penalty": 2,
+    "max_forced_pair_exchanges": 2,
+    "saturation_window": 6,
+    "saturation_concentration": 0.16,
+    "saturation_max_novelty": 0.34,
+    "llm": {
+      "base_url": "http://192.168.11.11:8080/v1",
+      "model": "local_llm",
+      "api_key_env": "LLM_API_KEY",
+      "temperature": 0.7,
+      "max_tokens": 16384,
+      "timeout_s": 600.0,
+      "max_retries": 2,
+      "retry_backoff_s": 2.0,
+      "max_parallel_calls": 1,
+      "log_reasoning": true
+    },
+    "thinking": {
+      "intro": true,
+      "bid": false,
+      "speak": true,
+      "turn": null,
+      "summary": true,
+      "suspicion": true,
+      "accusation": true,
+      "judge": true
+    },
+    "judge": {
+      "enabled": true,
+      "blinded_control": true,
+      "blinded_max_per_speaker": 8,
+      "base_url": null,
+      "model": null,
+      "temperature": 0.0,
+      "context_before": 4,
+      "context_after": 2
+    },
+    "prompt_version": "thesis-v5.3",
+    "memory_version": "public-record-v1",
+    "turn_policy_version": "bid-then-speak-v1",
+    "notes": "Single factor (murderer_behavior_mode); everything else held constant."
+  },
+  "run_seed": 4242,
+  "scenario": {
+    "id": "business-of-murder-v1",
+    "hash": "327e0bb071a26565",
+    "murderer": "Tim Kane"
+  },
+  "prompt_template_hashes": {
+    "accusation": "5d508cccdef4",
+    "bid": "9aebe6c9a8fc",
+    "intro": "a46e6fbc6b34",
+    "role_innocent": "f77779f9e739",
+    "role_murderer_active": "91df52c3ea5c",
+    "role_murderer_passive": "354dc5345473",
+    "round_summary": "3fcdbc20a190",
+    "speak": "1b37ad2e59c7",
+    "suspicion": "172446ad2e78",
+    "system": "97f4a5127e92",
+    "turn_context": "f44f59ab6b2c"
+  },
+  "git": {
+    "commit": "269940a84672470ca9c25fe0bce9f384210ffa25",
+    "branch": "rebuild-clean",
+    "dirty": false,
+    "dirty_files": []
+  },
+  "server": [
+    {
+      "id": "local_llm",
+      "aliases": [
+        "local_llm"
+      ],
+      "tags": [],
+      "object": "model",
+      "created": 1794123973,
+      "owned_by": "llamacpp",
+      "meta": {
+        "vocab_type": true,
+        "n_vocab": 248320,
+        "n_ctx": 49152,
+        "n_ctx_train": 262144,
+        "n_embd": 5120,
+        "n_params": 27320697856,
+        "size": 14241849344,
+        "ftype": "IQ4_XS - 4.25 bpw"
+      }
+    }
+  ],
+  "python": "3.12.3",
+  "finished_at": "2026-11-08T09:32:26.329274+00:00",
+  "wallclock_s": 6372.5,
+  "verdict": {
+    "votes": {
+      "Pauline Thompson": 6,
+      "Bobby Herrerra": 1
+    },
+    "group_choice": "Pauline Thompson",
+    "tied": false,
+    "leaders": [
+      "Pauline Thompson"
+    ],
+    "murderer": "Tim Kane",
+    "solved": false,
+    "n_valid_accusations": 7
+  },
+  "llm": {
+    "calls": 413,
+    "failed_requests": 0,
+    "invalid_outputs": 0,
+    "prompt_tokens": 2656375,
+    "completion_tokens": 400163,
+    "latency_s": 6370.4
+  }
+}

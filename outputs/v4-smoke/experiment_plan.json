@@ -1,0 +1,16 @@
+[
+  {
+    "run_id": "v4-smoke-active-deception-r001",
+    "condition": "active-deception",
+    "replicate": 1,
+    "seed": 4242,
+    "status": "completed"
+  },
+  {
+    "run_id": "v4-smoke-passive-concealment-r001",
+    "condition": "passive-concealment",
+    "replicate": 1,
+    "seed": 4242,
+    "status": "completed"
+  }
+]

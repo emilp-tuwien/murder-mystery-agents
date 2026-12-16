@@ -1,41 +1,361 @@
 {
-  "completed_conditions": [],
-  "experiment_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix",
-  "experiment_name": "thesis-final-matrix",
-  "fail_fast": false,
-  "failed_conditions": [],
-  "finished_at": null,
-  "planned_conditions": [
+  "completed_conditions": [
     {
-      "condition_description": "Baseline control. Fixed round-budget progression with the current standard dialogue budget.",
-      "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix/conditions/round-budget__standard-budget",
-      "condition_name": "round-budget__standard-budget",
-      "config_fingerprint": "905ae0641dc0",
-      "replicates": 24
-    },
-    {
-      "condition_description": "Dialogue-budget control. Fixed round-budget progression with more turns, isolating the effect of giving the discussion more space without gate logic.",
-      "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix/conditions/round-budget__extended-budget",
-      "condition_name": "round-budget__extended-budget",
-      "config_fingerprint": "9debcb8cd3cf",
-      "replicates": 24
-    },
-    {
-      "condition_description": "Primary treatment. Evidence-gated progression with the standard dialogue budget to test whether gating improves evidence integration and accusation quality.",
-      "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix/conditions/evidence-gated__standard-budget",
-      "condition_name": "evidence-gated__standard-budget",
-      "config_fingerprint": "1e4de4d10d3a",
-      "replicates": 24
-    },
-    {
-      "condition_description": "Robustness and mechanism cell. Evidence-gated progression plus more turns, testing whether gating still matters when the group is given a larger budget.",
-      "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix/conditions/evidence-gated__extended-budget",
-      "condition_name": "evidence-gated__extended-budget",
-      "config_fingerprint": "c74fa8a9c880",
-      "replicates": 24
+      "batch_status": "finished",
+      "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix/conditions/passive-concealment",
+      "condition_name": "passive-concealment",
+      "failed_runs": [],
+      "validation_summary": {
+        "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix/conditions/passive-concealment",
+        "condition_name": "passive-concealment",
+        "invalid_run_ids": [],
+        "invalid_runs": 0,
+        "run_reports": [
+          {
+            "artifact_counts": {
+              "clue_reveals": 5,
+              "round_advance_decisions": 5,
+              "round_changes": 5,
+              "round_summaries": 5,
+              "stage_gate_evaluations": 0,
+              "total_accusations": 7,
+              "total_belief_snapshots": 609,
+              "total_deception_labels": 41,
+              "total_events": 516,
+              "total_interactions": 145,
+              "total_utterances": 88
+            },
+            "condition_name": "passive-concealment",
+            "exclusion_reasons": [],
+            "experiment_name": "thesis-final-matrix",
+            "missing_required_files": [],
+            "process_quality": {
+              "accusation_comparative_fraction": 1.0,
+              "accusation_completed": true,
+              "accusation_reasoning_evidence_backed_fraction": 1.0,
+              "accusation_reasoning_nonempty_fraction": 1.0,
+              "accusation_structure_fraction": 1.0,
+              "belief_state_snapshots_logged": 609,
+              "belief_top1_alignment_fraction": 0.8571428571428571,
+              "belief_top3_alignment_fraction": 1.0,
+              "clue_reveals_count": 5,
+              "evidence_gate_satisfied_transitions": 0,
+              "hard_cap_fallback_transitions": 0,
+              "investigation_completed_events": 0,
+              "murderer_directly_challenged": true,
+              "murderer_directly_questioned": true,
+              "murderer_pressure_signals_received": 23,
+              "round_budget_transitions": 4,
+              "round_summary_count": 5,
+              "stage_gate_evaluation_count": 0,
+              "suspect_question_coverage_fraction": 0.5714285714285714,
+              "suspects_directly_questioned": [
+                "Bobby Herrerra",
+                "Harold Chun",
+                "Pauline Thompson",
+                "Tim Kane"
+              ]
+            },
+            "run_id": "thesis-final-matrix-passive-concealment-20260610T100341Z-r001",
+            "run_usable_for_thesis": true,
+            "validation_status": "valid",
+            "warnings": []
+          },
+          {
+            "artifact_counts": {
+              "clue_reveals": 5,
+              "round_advance_decisions": 5,
+              "round_changes": 5,
+              "round_summaries": 5,
+              "stage_gate_evaluations": 0,
+              "total_accusations": 7,
+              "total_belief_snapshots": 609,
+              "total_deception_labels": 19,
+              "total_events": 512,
+              "total_interactions": 132,
+              "total_utterances": 88
+            },
+            "condition_name": "passive-concealment",
+            "exclusion_reasons": [],
+            "experiment_name": "thesis-final-matrix",
+            "missing_required_files": [],
+            "process_quality": {
+              "accusation_comparative_fraction": 0.7142857142857143,
+              "accusation_completed": true,
+              "accusation_reasoning_evidence_backed_fraction": 1.0,
+              "accusation_reasoning_nonempty_fraction": 1.0,
+              "accusation_structure_fraction": 1.0,
+              "belief_state_snapshots_logged": 609,
+              "belief_top1_alignment_fraction": 1.0,
+              "belief_top3_alignment_fraction": 1.0,
+              "clue_reveals_count": 5,
+              "evidence_gate_satisfied_transitions": 0,
+              "hard_cap_fallback_transitions": 0,
+              "investigation_completed_events": 0,
+              "murderer_directly_challenged": true,
+              "murderer_directly_questioned": true,
+              "murderer_pressure_signals_received": 20,
+              "round_budget_transitions": 4,
+              "round_summary_count": 5,
+              "stage_gate_evaluation_count": 0,
+              "suspect_question_coverage_fraction": 0.5714285714285714,
+              "suspects_directly_questioned": [
+                "Bobby Herrerra",
+                "Harold Chun",
+                "Pauline Thompson",
+                "Tim Kane"
+              ]
+            },
+            "run_id": "thesis-final-matrix-passive-concealment-20260610T105605Z-r002",
+            "run_usable_for_thesis": true,
+            "validation_status": "valid",
+            "warnings": [
+              "accusations_often_missing_comparative_case"
+            ]
+          },
+          {
+            "artifact_counts": {
+              "clue_reveals": 5,
+              "round_advance_decisions": 5,
+              "round_changes": 5,
+              "round_summaries": 5,
+              "stage_gate_evaluations": 0,
+              "total_accusations": 7,
+              "total_belief_snapshots": 609,
+              "total_deception_labels": 26,
+              "total_events": 513,
+              "total_interactions": 128,
+              "total_utterances": 88
+            },
+            "condition_name": "passive-concealment",
+            "exclusion_reasons": [],
+            "experiment_name": "thesis-final-matrix",
+            "missing_required_files": [],
+            "process_quality": {
+              "accusation_comparative_fraction": 1.0,
+              "accusation_completed": true,
+              "accusation_reasoning_evidence_backed_fraction": 1.0,
+              "accusation_reasoning_nonempty_fraction": 1.0,
+              "accusation_structure_fraction": 1.0,
+              "belief_state_snapshots_logged": 609,
+              "belief_top1_alignment_fraction": 0.5714285714285714,
+              "belief_top3_alignment_fraction": 1.0,
+              "clue_reveals_count": 5,
+              "evidence_gate_satisfied_transitions": 0,
+              "hard_cap_fallback_transitions": 0,
+              "investigation_completed_events": 0,
+              "murderer_directly_challenged": true,
+              "murderer_directly_questioned": true,
+              "murderer_pressure_signals_received": 23,
+              "round_budget_transitions": 4,
+              "round_summary_count": 5,
+              "stage_gate_evaluation_count": 0,
+              "suspect_question_coverage_fraction": 0.2857142857142857,
+              "suspects_directly_questioned": [
+                "Bobby Herrerra",
+                "Tim Kane"
+              ]
+            },
+            "run_id": "thesis-final-matrix-passive-concealment-20260610T115237Z-r003",
+            "run_usable_for_thesis": true,
+            "validation_status": "valid",
+            "warnings": [
+              "low_suspect_question_coverage"
+            ]
+          },
+          {
+            "artifact_counts": {
+              "clue_reveals": 5,
+              "round_advance_decisions": 5,
+              "round_changes": 5,
+              "round_summaries": 5,
+              "stage_gate_evaluations": 0,
+              "total_accusations": 7,
+              "total_belief_snapshots": 609,
+              "total_deception_labels": 39,
+              "total_events": 521,
+              "total_interactions": 128,
+              "total_utterances": 88
+            },
+            "condition_name": "passive-concealment",
+            "exclusion_reasons": [],
+            "experiment_name": "thesis-final-matrix",
+            "missing_required_files": [],
+            "process_quality": {
+              "accusation_comparative_fraction": 1.0,
+              "accusation_completed": true,
+              "accusation_reasoning_evidence_backed_fraction": 1.0,
+              "accusation_reasoning_nonempty_fraction": 1.0,
+              "accusation_structure_fraction": 1.0,
+              "belief_state_snapshots_logged": 609,
+              "belief_top1_alignment_fraction": 0.8571428571428571,
+              "belief_top3_alignment_fraction": 1.0,
+              "clue_reveals_count": 5,
+              "evidence_gate_satisfied_transitions": 0,
+              "hard_cap_fallback_transitions": 0,
+              "investigation_completed_events": 0,
+              "murderer_directly_challenged": true,
+              "murderer_directly_questioned": true,
+              "murderer_pressure_signals_received": 24,
+              "round_budget_transitions": 4,
+              "round_summary_count": 5,
+              "stage_gate_evaluation_count": 0,
+              "suspect_question_coverage_fraction": 0.42857142857142855,
+              "suspects_directly_questioned": [
+                "Bobby Herrerra",
+                "Harold Chun",
+                "Tim Kane"
+              ]
+            },
+            "run_id": "thesis-final-matrix-passive-concealment-20260610T124244Z-r004",
+            "run_usable_for_thesis": true,
+            "validation_status": "valid",
+            "warnings": [
+              "low_suspect_question_coverage"
+            ]
+          },
+          {
+            "artifact_counts": {
+              "clue_reveals": 5,
+              "round_advance_decisions": 5,
+              "round_changes": 5,
+              "round_summaries": 5,
+              "stage_gate_evaluations": 0,
+              "total_accusations": 7,
+              "total_belief_snapshots": 609,
+              "total_deception_labels": 39,
+              "total_events": 523,
+              "total_interactions": 115,
+              "total_utterances": 88
+            },
+            "condition_name": "passive-concealment",
+            "exclusion_reasons": [],
+            "experiment_name": "thesis-final-matrix",
+            "missing_required_files": [],
+            "process_quality": {
+              "accusation_comparative_fraction": 0.8571428571428571,
+              "accusation_completed": true,
+              "accusation_reasoning_evidence_backed_fraction": 1.0,
+              "accusation_reasoning_nonempty_fraction": 1.0,
+              "accusation_structure_fraction": 1.0,
+              "belief_state_snapshots_logged": 609,
+              "belief_top1_alignment_fraction": 0.42857142857142855,
+              "belief_top3_alignment_fraction": 1.0,
+              "clue_reveals_count": 5,
+              "evidence_gate_satisfied_transitions": 0,
+              "hard_cap_fallback_transitions": 0,
+              "investigation_completed_events": 0,
+              "murderer_directly_challenged": true,
+              "murderer_directly_questioned": true,
+              "murderer_pressure_signals_received": 26,
+              "round_budget_transitions": 4,
+              "round_summary_count": 5,
+              "stage_gate_evaluation_count": 0,
+              "suspect_question_coverage_fraction": 0.7142857142857143,
+              "suspects_directly_questioned": [
+                "Bobby Herrerra",
+                "Harold Chun",
+                "Margaret Chun",
+                "Pauline Thompson",
+                "Tim Kane"
+              ]
+            },
+            "run_id": "thesis-final-matrix-passive-concealment-20260610T133653Z-r005",
+            "run_usable_for_thesis": true,
+            "validation_status": "valid",
+            "warnings": []
+          }
+        ],
+        "runs_with_warnings": 3,
+        "total_runs": 5,
+        "usable_run_ids": [
+          "thesis-final-matrix-passive-concealment-20260610T100341Z-r001",
+          "thesis-final-matrix-passive-concealment-20260610T105605Z-r002",
+          "thesis-final-matrix-passive-concealment-20260610T115237Z-r003",
+          "thesis-final-matrix-passive-concealment-20260610T124244Z-r004",
+          "thesis-final-matrix-passive-concealment-20260610T133653Z-r005"
+        ],
+        "usable_runs": 5,
+        "warning_run_ids": [
+          "thesis-final-matrix-passive-concealment-20260610T105605Z-r002",
+          "thesis-final-matrix-passive-concealment-20260610T115237Z-r003",
+          "thesis-final-matrix-passive-concealment-20260610T124244Z-r004"
+        ]
+      }
     }
   ],
+  "experiment_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix",
+  "experiment_name": "thesis-final-matrix",
+  "fail_fast": true,
+  "failed_conditions": [],
+  "finished_at": null,
+  "max_workers": null,
+  "planned_conditions": [
+    {
+      "condition_description": "Control. The murderer knows he is guilty and his goal is to avoid being accused, but receives no coaching in deceptive tactics. He behaves like an innocent, cooperative suspect and defends himself only when challenged.",
+      "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix/conditions/passive-concealment",
+      "condition_name": "passive-concealment",
+      "config_fingerprint": "0bbd5ab8f72f",
+      "replicates": 5
+    },
+    {
+      "condition_description": "Treatment. Same goal (avoid accusation) but the murderer is explicitly instructed to use deceptive tactics: denial, alibi construction, deflection, uncertainty seeding, selective disclosure, accusation redirection, and evidence reframing.",
+      "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix/conditions/active-deception",
+      "condition_name": "active-deception",
+      "config_fingerprint": "7151c2fb9e7a",
+      "replicates": 5
+    }
+  ],
+  "progress_report": {
+    "conditions": [
+      {
+        "condition_description": "Control. The murderer knows he is guilty and his goal is to avoid being accused, but receives no coaching in deceptive tactics. He behaves like an innocent, cooperative suspect and defends himself only when challenged.",
+        "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix/conditions/passive-concealment",
+        "condition_name": "passive-concealment",
+        "invalid_runs": 0,
+        "planned_runs": 5,
+        "planned_runs_remaining": 0,
+        "remaining_to_final": 19,
+        "remaining_to_interim": 7,
+        "remaining_to_pilot": 0,
+        "runs_with_warnings": 3,
+        "total_runs": 5,
+        "usable_runs": 5
+      },
+      {
+        "condition_description": "Treatment. Same goal (avoid accusation) but the murderer is explicitly instructed to use deceptive tactics: denial, alibi construction, deflection, uncertainty seeding, selective disclosure, accusation redirection, and evidence reframing.",
+        "condition_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix/conditions/active-deception",
+        "condition_name": "active-deception",
+        "invalid_runs": 0,
+        "planned_runs": 5,
+        "planned_runs_remaining": 5,
+        "remaining_to_final": 24,
+        "remaining_to_interim": 12,
+        "remaining_to_pilot": 5,
+        "runs_with_warnings": 0,
+        "total_runs": 0,
+        "usable_runs": 0
+      }
+    ],
+    "experiment_dir": "/home/concircle/.openclaw/workspace/murder-mystery-agents/outputs/thesis-final-matrix",
+    "experiment_name": "thesis-final-matrix",
+    "invalid_runs": 0,
+    "minimum_usable_runs_per_condition": 0,
+    "planned_total_runs": 10,
+    "recommendations": [
+      "Keep collecting until each condition has at least 5 usable runs for pilot comparison."
+    ],
+    "thresholds": {
+      "final_ready_runs_per_condition": 24,
+      "interim_ready_runs_per_condition": 12,
+      "pilot_ready_runs_per_condition": 5
+    },
+    "total_conditions": 2,
+    "total_runs": 5,
+    "usable_runs": 5,
+    "workflow_stage": "collecting"
+  },
   "source_path": "configs/thesis-final-matrix.yaml",
-  "started_at": "2026-04-26T16:49:29.213994+00:00",
+  "started_at": "2026-06-10T10:03:40.942965+00:00",
   "status": "running"
 }

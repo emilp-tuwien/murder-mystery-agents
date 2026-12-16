@@ -1,0 +1,40 @@
+{
+  "followup_target_counts": {
+    "Bobby Herrerra": 1,
+    "Margaret Chun": 2,
+    "Tim Kane": 2
+  },
+  "followup_target_entropy": 1.5219280948873621,
+  "followup_target_gini": 0.1333333333333333,
+  "justification_target_counts": {
+    "Harold Chun": 1
+  },
+  "justification_target_entropy": 0.0,
+  "justification_target_gini": 0.0,
+  "murderer_followups_received": 2,
+  "murderer_justification_requests_received": 0,
+  "murderer_mentions_received": 37,
+  "murderer_pressure_signals_received": 17,
+  "murderer_questions_received": 2,
+  "pressure_target_counts": {
+    "Bobby Herrerra": 11,
+    "Fiona McAllister": 9,
+    "Harold Chun": 3,
+    "Louis Cagliostro": 13,
+    "Margaret Chun": 16,
+    "Pauline Thompson": 3,
+    "Tim Kane": 17
+  },
+  "pressure_target_entropy": 2.590960661728313,
+  "pressure_target_gini": 0.2857142857142858,
+  "question_target_counts": {
+    "Bobby Herrerra": 1,
+    "Harold Chun": 2,
+    "Margaret Chun": 2,
+    "Pauline Thompson": 1,
+    "Tim Kane": 2
+  },
+  "question_target_entropy": 2.25,
+  "question_target_gini": 0.15000000000000013,
+  "total_interaction_rows": 159
+}
