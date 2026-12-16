@@ -20,8 +20,8 @@ and measures:
 ## Setup
 
 ```bash
-python3.12 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+python3.12 -m venv venv
+venv/bin/pip install -r requirements.txt
 ```
 
 The LLM is any OpenAI-compatible server; the configs point at the local
@@ -35,23 +35,23 @@ curl -s http://192.168.11.11:8080/v1/models
 ## Run
 
 ```bash
-.venv/bin/python -m pytest -q tests                                   # offline tests (~10 s)
-MMA_LIVE=1 .venv/bin/python -m pytest -q tests/test_live.py -s        # prompt sizes vs server context
+venv/bin/python -m pytest -q tests                                   # offline tests (~10 s)
+MMA_LIVE=1 venv/bin/python -m pytest -q tests/test_live.py -s        # prompt sizes vs server context
 
-.venv/bin/python -m experiments.runner --config configs/smoke.yaml    # tiny game x 2 conditions
-.venv/bin/python -m experiments.runner --config configs/pilot.yaml    # 5 x 2 real games
-.venv/bin/python -m experiments.runner --config configs/final.yaml --plan-only
+venv/bin/python -m experiments.runner --config configs/smoke.yaml    # tiny game x 2 conditions
+venv/bin/python -m experiments.runner --config configs/pilot.yaml    # 5 x 2 real games
+venv/bin/python -m experiments.runner --config configs/final.yaml --plan-only
 ```
 
 The runner can be resumed: completed runs are skipped. It analyses each run as
 soon as the run finishes, and writes the experiment report at the end. Other entry points:
 
 ```bash
-.venv/bin/python -m mystery.run --config configs/smoke.yaml --condition active-deception   # one game, printed live
+venv/bin/python -m mystery.run --config configs/smoke.yaml --condition active-deception   # one game, printed live
 # (add --quiet to only write files; the runner also prints live unless --quiet or --max-workers > 1)
-.venv/bin/python -m analysis.pipeline outputs/<exp>/runs/<run_id>                          # re-analyse a run
-.venv/bin/python -m analysis.report outputs/<exp>                                          # rebuild dataset + stats
-.venv/bin/python -m experiments.runner --config configs/pilot.yaml --analyze-only --skip-judge
+venv/bin/python -m analysis.pipeline outputs/<exp>/runs/<run_id>                          # re-analyse a run
+venv/bin/python -m analysis.report outputs/<exp>                                          # rebuild dataset + stats
+venv/bin/python -m experiments.runner --config configs/pilot.yaml --analyze-only --skip-judge
 ```
 
 ## Layout

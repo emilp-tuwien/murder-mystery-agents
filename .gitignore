@@ -48,3 +48,6 @@ notebooks/
 agent_thoughts_*.csv
 .env
 .env
+
+# Run artifacts (archived separately, not in git)
+outputs/
