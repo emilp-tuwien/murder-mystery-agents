@@ -129,10 +129,13 @@ def test_console_prints_the_game_live(make_config, capsys):
     run_game(cfg, transport=FakeTransport(seed=1), console=True)
     out = capsys.readouterr().out
     assert "ROUND 1/4" in out and "ROUND 4/4" in out
-    assert "CLUE #1" in out and "Bids:" in out and "▶" in out
-    assert "VOTES:" in out and "run completed" in out
-    # bids are shown before the utterance they decided
-    assert out.index("Bids:") < out.index("turn 8 ·")
+    assert "NEW CLUE DISCOVERED!" in out and "CLUE #1" in out
+    assert "Agent Thoughts" in out and "Game Master selects:" in out
+    assert "SUSPICION MATRIX - Round 2" in out
+    assert "VOTE TALLY" in out and "FINAL VERDICT" in out and "run completed" in out
+    # within a turn: header, then the bids, then the utterance they decided
+    t8 = out.index("TURN 8 ")
+    assert t8 < out.index("Agent Thoughts", t8) < out.index("╭", t8)
 
 
 def test_truncated_reply_is_retried_with_a_new_seed(make_config):

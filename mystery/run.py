@@ -124,7 +124,7 @@ def run_game(cfg: RunConfig, transport=None, console: bool = False) -> Path:
         llm.listeners.append(view.on_llm_call)
     game = Game(cfg, scenario, llm, events)
     events.emit("run_started", condition=cfg.condition_name, murderer_behavior_mode=cfg.murderer_behavior_mode,
-                murderer=scenario.murderer, suspects=scenario.names, max_rounds=game.max_rounds,
+                murderer=scenario.murderer, suspects=scenario.names, title=scenario.data.get("title"), max_rounds=game.max_rounds,
                 conversations_per_round=cfg.conversations_per_round, seed=cfg.run_seed)
     start = time.monotonic()
     try:
