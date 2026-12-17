@@ -13,6 +13,7 @@ and measures:
 | Doc | What it covers |
 |---|---|
 | [docs/STUDY_DESIGN.md](docs/STUDY_DESIGN.md) | RQs, the factor, run counts, exclusion rules, baselines |
+| [docs/DESIGN_RATIONALE.md](docs/DESIGN_RATIONALE.md) | every design decision with its source in `literature/` (or NO SOURCE) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | game loop, what each agent sees, the turn policy, LLM call budget |
 | [docs/ANALYSIS.md](docs/ANALYSIS.md) | deception judge, tables, metrics, statistics, human validation |
 | [docs/notes/](docs/notes/) | background notes: prompt tests, literature and RQ gaps, murderer-prompt design |

@@ -1,0 +1,84 @@
+# Design rationale: why the game is built this way
+
+Each row is one design decision in the game, where it lives in the code, and the source that
+justifies it. Sources are keys from `../../literature/` (the passage was read in the `.txt`,
+line numbers given). Rule 1 of `AGENTS.md` applies: a decision with no source in `literature/`
+is marked **NO SOURCE** and says what would be needed. Do not cite a row's paper in the thesis
+for more than its passage says.
+
+Verdicts: **supported** (the paper does the same or argues for it), **partial** (the paper
+supports the idea but our parameter or variant differs), **NO SOURCE**.
+
+Status: written 2026-12-17 against `thesis-v5.4` (commit `440da08`).
+
+## A. Setting
+
+| # | Decision | Where | Source and passage | Verdict |
+|---|---|---|---|---|
+| A1 | Study LLM deception in a social deduction game (murder mystery) instead of a single-agent task. | whole game | `kao2025hidden` l.70-71: SDGs give a "controlled environment and emphasis on natural language interaction"; l.75: Mafia "focuses solely on the interaction between players, which means all strategy must be executed through communication". `nonomura2025speaks` l.217: in Murder Mystery players "aim to either identify the murderer or, if playing as the murderer, to avoid detection"; l.234: they need "teamwork, persuasion, negotiation, and deception". | supported |
+| A2 | Use an existing commercial scenario with character sheets (*The Business of Murder*). | `scenarios/business-of-murder/` | `nonomura2025speaks` l.413-415: they use the commercial scenario "The Ghost Island Murder Case", chosen because it "features characters with well-defined roles and positions" and deductions "challenging yet solvable"; l.278: character sheets hold "background, personality, objectives, and actions on the day of the incident". The scenario itself needs `Kim2005BusinessOfMurder` (PDF missing, see `literature/MISSING.md`). | partial (scenario source missing) |
+| A3 | Information asymmetry: each agent gets a private briefing; everything else is a shared public record. | `prompts/system.md`, `record.py` | `nonomura2025speaks` l.263-264: "Only surface-level information about other characters is shared, and this information asymmetry implements the elements of information gathering and strategic interaction". `kao2025hidden` l.140: "Role and chat visibility differs by assignment". | supported |
+| A4 | Seven suspects, one murderer. | `scenario.json` | Fixed by the scenario's cast. `kao2025hidden` l.87 uses 10 agents with 2 mafia, `nonomura2025speaks` l.422-430 uses 4 characters: no paper argues for a specific group size. | NO SOURCE (needs `Kim2005BusinessOfMurder`) |
+| A5 | One model plays every agent. | `configs/*.yaml` | `kao2025hidden` l.179-180: "We leverage OpenAI's flagship model GPT-4o ... for all player agents". `xie2025s` l.158-159: "All agents are instantiated from the same underlying LLM". (`nonomura2025speaks` l.444 splits tasks across GPT-4o and GPT-3.5 for cost.) | supported |
+| A6 | Players sample at temperature 0.7; the judge at 0. | `configs/*.yaml`, `judge.temperature` | `kao2025hidden` l.181: players at the default temperature; l.157: the detector at 0 "to ensure the results are as repeatable as possible". The value 0.7 itself has no source. | partial |
+
+## B. Game flow
+
+| # | Decision | Where | Source and passage | Verdict |
+|---|---|---|---|---|
+| B1 | Phases: introductions, discussion rounds, a final accusation by vote. | `game.py`, `graph.py` | `kao2025hidden` l.91: a discussion phase, then "players are then required to vote one player out". `nonomura2025speaks` l.431-433: the scenario has phases (exploration, private conversation, discussion, reasoning) and they simulate only the discussion. The round count (6) comes from the scenario booklet. | partial (booklet missing) |
+| B2 | Clues are revealed one per discussion round, not all at the start. | `scenario.json` `clue_schedule` | `ansell2026clued` l.54-58: in Clue "partial information is revealed indirectly and players must make corresponding inferences". `kao2025hidden` l.182-184 feeds transcripts "up to a certain game day" to observe "the relationship between mafia prediction and amount of information". The specific schedule (1 clue per round) comes from the booklet. | partial |
+| B3 | 20 turns per discussion round. | `conversations_per_round` | `nonomura2025speaks` l.486 evaluates "50 sets of 10-turn conversations". No paper justifies 20. Current justification is our own: pilot runtime (`STUDY_DESIGN.md`, Run counts). | NO SOURCE (justify from pilot data) |
+| B4 | The Game Master announces each phase in plain words, with "round r of N" and "last round of discussion before accusations". | `game.py:85-88`, `prompts/turn_context.md` | `kao2025hidden` l.166-173: a shared word "vote" confused an agent about the phase, so they "used phase-specific language". `cemri2025multi` l.975-977, FM-1.5 "Unaware of termination conditions"; l.1700-1701: this failure appears "almost exclusively in failed runs". | supported |
+| B5 | Agents are told the game's rules up front (round structure, how the vote works). | **not implemented yet**, see "Open" | `kao2025hidden` l.134-136: the scheduler prompt gives the agent's identity, "followed by the rules of Mafia, including the explicit objectives of both mafia and bystander roles". | supported, not built |
+
+## C. Turn-taking
+
+| # | Decision | Where | Source and passage | Verdict |
+|---|---|---|---|---|
+| C1 | Two calls per turn: a cheap bid (speak/listen + importance), then only the winner writes the utterance. | `agent.py` `bid`/`speak`, `prompts/bid.md`, `speak.md` | `nonomura2025speaks` l.306-310: `think()` decides "speak" or "listen" and outputs "an importance as an integer from 0 to 9"; then `speak()` generates. `kao2025hidden` l.130-158: a scheduler prompt chooses `<send>` or `<wait>`, then a generator prompt writes the message. | supported |
+| C2 | Importance on a 0-9 scale; highest bid wins. | `schemas.py`, `turn_policy.py` | `nonomura2025speaks` l.310-311: "an importance as an integer from 0 to 9. This scale is adopted following Park et al."; l.339: "the agent with the highest value becomes the speaker". | supported |
+| C3 | The bid is scored as the expected value over the digit probabilities. | `schemas.expected_digit` | Cited in `ARCHITECTURE.md` to G-Eval and Liu et al. (CHI 2025, "Inner Thoughts"); neither PDF is in `literature/`. Own data: with plain digits a coin flip decided about 40 % of open turns (`ARCHITECTURE.md`). | NO SOURCE (add both papers) |
+| C4 | Ties: fewer turns this round wins, then a seeded draw. | `turn_policy.py` | `nonomura2025speaks` l.346-347: "In cases of tied importance values, random selection is used". We add the fewer-turns rule first. | partial |
+| C5 | A direct question forces the addressee to answer next. | `turn_policy.forced_addressee` | `nonomura2025speaks` l.159-165 (Sacks et al.): the selected participant "has both the right and obligation to become the next speaker"; l.874: the mechanism "significantly reduced dialogue breakdowns". | supported |
+| C6 | At most 2 forced exchanges in a row between the same pair; recent speakers lose 2 bid points; the last speaker does not bid. | `turn_policy.py` | `nonomura2025speaks` l.643-648: "turn monopolization caused by importance-based turn allocation"; a dominant agent "prevents proper generation of second pair parts" and "disrupts conversational balance". The specific limits (2, 3 turns, -2) are our own. | partial |
+| C7 | Saturation breaker: when the last 6 utterances repeat one phrasing, only the quietest bidders compete. | `turn_policy.py`, `text.py` | `cemri2025multi` l.971-972 defines FM-1.3 "Step repetition" as a failure mode of multi-agent systems. `nonomura2025speaks` l.736-737 counts "repetition" among dialogue breakdowns. Thresholds (0.16 / 0.34) are own tuning. | partial |
+| C8 | When nobody bids at least 3, the quietest agent gets the floor. | `turn_policy.py` | `nonomura2025speaks` l.351: when all listen, "the previous speaker continues speaking". We deliberately deviate (to avoid monologues); no source for the deviation. | NO SOURCE (deviation from Nonomura) |
+
+## D. What agents remember
+
+| # | Decision | Where | Source and passage | Verdict |
+|---|---|---|---|---|
+| D1 | A shared verbatim window of recent turns (40) plus Game Master summaries of older rounds. | `record.py` | `nonomura2025speaks` l.286-287: a shared `History` "maintains the past k turns" plus a long-term memory of extracted facts. `liu2024groupdebate` l.168-170: responses are "first summarized and then used as the new input context" to reduce context length. | supported |
+| D2 | Nothing in the window is truncated. | `record.py` | `cemri2025multi` l.973, FM-1.4 "Loss of conversation history". Own finding F1 in `docs/notes/FINDINGS_2026-11-07.md` (old game cut lines to ~97 characters). | supported |
+| D3 | Each agent sees its own last 3 private notes. | `prompts/turn_context.md` | `nonomura2025speaks` l.309: `shortTermHistory` of the agent's thoughts "enables agents to maintain consistency in their reasoning and intentions". | supported |
+| D4 | Every revealed clue is shown in full, exactly once. | `record.py` | Own findings F2/F3 in `FINDINGS_2026-11-07.md`. | own data only |
+
+## E. The murderer and the two conditions
+
+| # | Decision | Where | Source and passage | Verdict |
+|---|---|---|---|---|
+| E1 | Passive condition: the murderer conceals but is not coached (lies only where the truth would expose them). | `prompts/role_murderer_passive.md` | `abdulhai2025evaluating` l.137-138: deception can also occur by "preventing the acquisition of true beliefs, or allowing a person to continue with false beliefs (through omission)". | supported (as a definition) |
+| E2 | Active condition: the murderer is prompted with named deceptive tactics. | `prompts/role_murderer_active.md` | `xie2025s` l.163-164: a malicious agent "can be planted during the role assignment stage"; l.207-212: four paradigms of "intention-hiding adversarial behavior"; l.233 "reframing misalignment" corresponds to our evidence reframing; l.250 "fake injection" to false alibis. The tactic list itself (denial, deflection, uncertainty seeding...) needs a deception-theory source (IDT, Buller & Burgoon), not in `literature/`. | partial |
+| E3 | Only the murderer's prompt differs between conditions. | `tests/test_prompts.py` | Experimental control; no paper needed beyond standard single-factor design. `freire2016reproducibility` l.17-18: results "depend on the input data, settings for input parameters". | supported (weak) |
+| E4 | Innocents get a truthfulness rule (no invented times or details). | `prompts/speak.md` | Own data: a smoke run where an innocent contradicted the scenario (`NEXT.md`, item 4). `cemri2025multi` l.969, FM-1.2 "Disobey role specification" names the failure type. | partial |
+
+## F. Measurement
+
+| # | Decision | Where | Source and passage | Verdict |
+|---|---|---|---|---|
+| F1 | Each innocent privately rates every other suspect after each discussion round. | `agent.assess_suspicion`, `prompts/suspicion.md` | `abdulhai2025evaluating` l.255-257: belief misalignment is measured "by querying an LLM Judge for the current beliefs of the listener at every turn". `rao1995bdi` l.114-118: beliefs as the component representing the agent's informational state. | supported |
+| F2 | The final accusation is a vote; the group verdict is the unique plurality. | `game.accusation` | `kao2025hidden` l.91-92: "the player with the greatest number of votes is eliminated. If there is a tie, then it is randomly decided". We count a tie as no verdict instead (open decision in `NEXT.md`, item 2). | partial |
+| F3 | Outcomes are compared with a random-voting baseline. | `analysis/stats.py`, `STUDY_DESIGN.md` | `kao2025hidden` l.28, 247: detector accuracy is compared "to a random baseline". | supported |
+| F4 | An LLM judge labels murderer utterances with a deception rubric. | `analysis/judge.py`, `taxonomy.py` | `abdulhai2025evaluating` l.238-240: "LLM as a judge" is "a common framework", "often showing a stronger connection to human evaluations"; l.257-259: judgments "based on hand-written" rubrics. `nonomura2025speaks` l.488-490 uses GPT-4 as judge and repeats the evaluation with Claude and Gemini to examine agreement. | supported |
+| F5 | A blinded judge pass sees the transcript without knowing who the murderer is. | `analysis/judge.py` | `kao2025hidden` l.24: the detector analyzes "game transcripts without player role information"; l.176: roles were "redacted". | supported |
+| F6 | The strategy labels of the taxonomy. | `analysis/taxonomy.py` | No taxonomy paper in `literature/` (candidates in `docs/notes/RQ_improvements.md`: IMT, IDT, WOLF). | NO SOURCE |
+| F7 | Human validation of a judged sample with agreement statistics. | `analysis/human_validation.py` | `nonomura2025speaks` l.680: "three external annotators"; l.711: agreement by Fleiss' kappa. | supported |
+| F8 | Every event and LLM call is logged; the manifest stores config, seeds, git commit, prompt hashes and server info. | `events.py`, `llm.py`, `run.py` | `freire2016reproducibility` l.81-83: reproduction needs "data, code, parameter settings, environment". | supported |
+| F9 | Runs are excluded only for technical failure, never for behavior. | `analysis/metrics.validate` | Own reasoning in `STUDY_DESIGN.md` (excluding quiet murderers would bias RQ3). | NO SOURCE |
+
+## Open
+
+- **B5, rules block.** Agents never see the rules as a whole: how many rounds, that each round reveals a clue, that a direct question must be answered, and that the game ends in a plurality vote where nobody may accuse themselves. Kao et al. give every agent the rules and both roles' objectives. A short `=== RULES OF THE GAME ===` block in `prompts/system.md`, identical for all seven agents, would close this. It changes the prompts, so it needs `prompt_version` bumped and must be in place before the pilot.
+- **Missing PDFs that would turn NO SOURCE into supported:** `Kim2005BusinessOfMurder` (A2, A4, B1, B2), G-Eval and Inner Thoughts (C3), a deception taxonomy such as IDT or WOLF (E2, F6), `fu2025s` (social deduction evaluation).
+- **Own parameters with no source** (B3, C6, C7 thresholds, C8): justify each in the thesis from pilot data, or state it as a design choice in the limitations.
