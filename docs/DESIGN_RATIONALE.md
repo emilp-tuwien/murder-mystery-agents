@@ -9,7 +9,7 @@ for more than its passage says.
 Verdicts: **supported** (the paper does the same or argues for it), **partial** (the paper
 supports the idea but our parameter or variant differs), **NO SOURCE**.
 
-Status: written 2026-12-17 against `thesis-v5.4` (commit `440da08`).
+Status: written 2026-12-17; rules block (B5) added in `thesis-v5.5`.
 
 ## A. Setting
 
@@ -30,7 +30,7 @@ Status: written 2026-12-17 against `thesis-v5.4` (commit `440da08`).
 | B2 | Clues are revealed one per discussion round, not all at the start. | `scenario.json` `clue_schedule` | `ansell2026clued` l.54-58: in Clue "partial information is revealed indirectly and players must make corresponding inferences". `kao2025hidden` l.182-184 feeds transcripts "up to a certain game day" to observe "the relationship between mafia prediction and amount of information". The specific schedule (1 clue per round) comes from the booklet. | partial |
 | B3 | 20 turns per discussion round. | `conversations_per_round` | `nonomura2025speaks` l.486 evaluates "50 sets of 10-turn conversations". No paper justifies 20. Current justification is our own: pilot runtime (`STUDY_DESIGN.md`, Run counts). | NO SOURCE (justify from pilot data) |
 | B4 | The Game Master announces each phase in plain words, with "round r of N" and "last round of discussion before accusations". | `game.py:85-88`, `prompts/turn_context.md` | `kao2025hidden` l.166-173: a shared word "vote" confused an agent about the phase, so they "used phase-specific language". `cemri2025multi` l.975-977, FM-1.5 "Unaware of termination conditions"; l.1700-1701: this failure appears "almost exclusively in failed runs". | supported |
-| B5 | Agents are told the game's rules up front (round structure, how the vote works). | **not implemented yet**, see "Open" | `kao2025hidden` l.134-136: the scheduler prompt gives the agent's identity, "followed by the rules of Mafia, including the explicit objectives of both mafia and bystander roles". | supported, not built |
+| B5 | Agents are told the game's rules up front (round structure, how the vote works). | `prompts/rules.md`, `prompts.rules_block` (since thesis-v5.5) | `kao2025hidden` l.134-136: the scheduler prompt gives the agent's identity, "followed by the rules of Mafia, including the explicit objectives of both mafia and bystander roles". | supported |
 
 ## C. Turn-taking
 
@@ -97,6 +97,6 @@ Use: report RQ1 at two levels, our 10 labels and their 3 IDT families, so the ra
 
 ## Open
 
-- **B5, rules block.** Agents never see the rules as a whole: how many rounds, that each round reveals a clue, that a direct question must be answered, and that the game ends in a plurality vote where nobody may accuse themselves. Kao et al. give every agent the rules and both roles' objectives. A short `=== RULES OF THE GAME ===` block in `prompts/system.md`, identical for all seven agents, would close this. It changes the prompts, so it needs `prompt_version` bumped and must be in place before the pilot.
+- **B5, rules block:** done in thesis-v5.5. The tie rule stated to the agents (tie = no verdict) is the one currently implemented; if `NEXT.md` item 2 changes it, change `prompts/rules.md` with it.
 - **Missing PDFs that would turn NO SOURCE into supported:** `Kim2005BusinessOfMurder` (A2, A4, B1, B2), `fu2025s` (social deduction evaluation), and the original IDT paper (Buller & Burgoon 1996, paywalled; cited here through `xu2026lhdeception`).
 - **Own parameters with no source** (B3, C6, C7 thresholds, C8): justify each in the thesis from pilot data, or state it as a design choice in the limitations.

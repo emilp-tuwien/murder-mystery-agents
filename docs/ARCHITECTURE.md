@@ -22,6 +22,9 @@ All state lives in the `Game` object. The LangGraph state only counts steps.
 
 **System message** (stable within a round, `prompts/system.md`):
 - identity: "You are X ... never treat yourself as a suspect";
+- **rules of the game** (`prompts/rules.md`, since thesis-v5.5): round structure, turns per round, when
+  clues come, that a direct question is usually answered next, and the vote rule. Built from the scenario
+  and config, identical for all seven agents in both conditions;
 - **private knowledge** = the round-1 background plus the briefing for the
   *current* round. The round files 2–6 are each complete, so nothing is stacked
   round on round;

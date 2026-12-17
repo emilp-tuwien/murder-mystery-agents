@@ -85,6 +85,8 @@ class Agent:
         self._system = prompts.system_message(
             name=self.name, scenario=self.scenario,
             private_knowledge=self.scenario.private_knowledge(self.name, round_num), role=role,
+            rules=prompts.rules_block(scenario=self.scenario, max_rounds=self.max_rounds,
+                                      turns_per_round=self.config.conversations_per_round),
         )
 
     @property

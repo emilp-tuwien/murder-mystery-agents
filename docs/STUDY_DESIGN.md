@@ -35,7 +35,7 @@ not pair them in any meaningful way.
 - model: the local Qwen3.8-27B, temperature 0.7, reasoning mode on for every call that produces
   speech or a measurement (intro, speech, summary, suspicion, accusation, judge) and off for the
   cheap bid for the floor (`thinking.bid: false`);
-- `prompt_version: thesis-v5.4`, `memory_version: public-record-v1`,
+- `prompt_version: thesis-v5.5` (v5.5 adds the rules block, `prompts/rules.md`), `memory_version: public-record-v1`,
   `turn_policy_version: bid-ev-then-speak-v1` (bids scored as the expected value of the
   importance digit, see ARCHITECTURE.md); the murderer makes no private suspicion assessment.
 

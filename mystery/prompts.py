@@ -78,9 +78,27 @@ def role_block(*, is_murderer: bool, mode: str, victim: str, round_num: int, max
     return render("role_murderer_passive", victim=victim)
 
 
-def system_message(*, name: str, scenario, private_knowledge: str, role: str) -> Message:
+def rules_block(*, scenario, max_rounds: int, turns_per_round: int) -> str:
+    """The game's rules, identical for every agent in both conditions (Kao et al. 2025 give
+    every agent the rules and both roles' objectives). Built from the scenario and config,
+    so it always matches the game that is actually played."""
+    reveal = scenario.clue_reveal_round(max_rounds)
+    clue_rounds = sorted(set(reveal.values()))
+    if not clue_rounds:
+        clue_rule = ""
+    elif clue_rounds == list(range(2, max_rounds)):
+        clue_rule = "At the start of each discussion round the Game Master reveals new evidence (a clue) to everyone."
+    else:
+        clue_rule = ("The Game Master reveals new evidence (clues) to everyone at the start of round"
+                     f"{'s' if len(clue_rounds) > 1 else ''} {', '.join(map(str, clue_rounds))}.")
+    return render("rules", n_people=len(scenario.names), victim=scenario.victim, max_rounds=max_rounds,
+                  discussion_rounds=("Round 2" if max_rounds == 3 else f"Rounds 2 to {max_rounds - 1}"),
+                  turns=turns_per_round, clue_rule=clue_rule)
+
+
+def system_message(*, name: str, scenario, private_knowledge: str, role: str, rules: str) -> Message:
     return system(render(
-        "system", name=name, location=scenario.location, victim=scenario.victim,
+        "system", name=name, location=scenario.location, victim=scenario.victim, rules=rules,
         shared_facts="\n".join(f"- {f}" for f in scenario.shared_facts) or "(nothing beyond the introduction)",
         victim_status_line=scenario.victim_status_line, private_knowledge=private_knowledge, role=role,
     ))

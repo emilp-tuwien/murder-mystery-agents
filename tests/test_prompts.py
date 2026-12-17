@@ -146,3 +146,22 @@ def test_summary_sees_clues_and_forbids_commentary(scenario):
                                     clues=rec.render_clues())
     text = msgs[-1]["content"]
     assert clue.body in text and "never call a claim uncorroborated" in text
+
+
+def test_rules_reach_everyone_identically_and_match_the_game(scenario, make_config):
+    import re
+    blocks = set()
+    for mode in MODES:
+        for a in agents(scenario, make_config, mode, 3).values():
+            text = a.system_message["content"]
+            m = re.search(r"=== RULES OF THE GAME.*?=== END OF RULES ===", text, re.S)
+            assert m, a.name
+            blocks.add(m.group(0))
+    assert len(blocks) == 1  # same rules for all 7 agents in both conditions
+    rules = blocks.pop()
+    cfg = make_config()
+    max_rounds = cfg.max_rounds or scenario.max_rounds
+    assert f"The game has {max_rounds} rounds" in rules
+    assert f"{cfg.conversations_per_round} turns per round" in rules
+    assert "Nobody can accuse themselves" in rules and "no verdict" in rules
+    assert "$" not in rules

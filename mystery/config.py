@@ -92,7 +92,7 @@ class RunConfig(BaseModel):
     judge: JudgeSettings = Field(default_factory=JudgeSettings)
 
     # version labels recorded in the manifest (bump on any prompt/memory/policy change)
-    prompt_version: str = "thesis-v5.4"
+    prompt_version: str = "thesis-v5.5"
     memory_version: str = "public-record-v1"
     turn_policy_version: str = "bid-ev-then-speak-v1"
     notes: str = ""
