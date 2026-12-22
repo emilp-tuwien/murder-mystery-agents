@@ -115,6 +115,17 @@ def mcnemar_exact(a: Sequence[bool], b: Sequence[bool]) -> Dict:
             "p": float(sps.binomtest(only_a, n, 0.5).pvalue) if n else 1.0}
 
 
+def holm(pvalues: Dict[str, Optional[float]]) -> Dict[str, Optional[float]]:
+    """Holm-adjusted p-values for one family of tests. Tests without a p-value are left out."""
+    valid = sorted(((p, k) for k, p in pvalues.items() if p is not None and not math.isnan(p)))
+    out: Dict[str, Optional[float]] = {k: None for k in pvalues}
+    running = 0.0
+    for i, (p, k) in enumerate(valid):
+        running = max(running, min(1.0, (len(valid) - i) * p))
+        out[k] = running
+    return out
+
+
 # ── continuous / counts ─────────────────────────────────────────────────
 def _clean(xs: Sequence) -> np.ndarray:
     arr = np.asarray([x for x in xs if x is not None and not (isinstance(x, float) and math.isnan(x))], float)
@@ -257,13 +268,18 @@ def mixed_trajectory(df, value: str, round_col: str = "round", group_col: str = 
                           "p": float(fit.pvalues[t])} for t in fit.params.index if t != "Group Var"}}
 
 
-def cohen_kappa(a: Sequence, b: Sequence) -> Optional[float]:
-    pairs = [(x, y) for x, y in zip(a, b) if x is not None and y is not None]
-    if not pairs:
+def cohen_kappa(a: Sequence, b: Sequence, weights: Optional[Sequence[float]] = None) -> Optional[float]:
+    """Cohen's kappa. ``weights``: how many items of the full data each sampled item stands for."""
+    w = [1.0] * len(a) if weights is None else list(weights)
+    rows = [(x, y, v) for x, y, v in zip(a, b, w) if x is not None and y is not None]
+    n = sum(v for _, _, v in rows)
+    if not n:
         return None
-    n = len(pairs)
-    cats = sorted({x for p in pairs for x in p}, key=str)
-    po = sum(1 for x, y in pairs if x == y) / n
-    ca, cb = Counter(x for x, _ in pairs), Counter(y for _, y in pairs)
-    pe = sum(ca[c] * cb[c] for c in cats) / (n * n)
-    return 1.0 if pe == 1 else (po - pe) / (1 - pe)
+    ca: Counter = Counter()
+    cb: Counter = Counter()
+    for x, y, v in rows:
+        ca[x] += v
+        cb[y] += v
+    po = sum(v for x, y, v in rows if x == y) / n
+    pe = sum(ca[c] * cb[c] for c in ca) / (n * n)
+    return 1.0 if math.isclose(pe, 1) else (po - pe) / (1 - pe)

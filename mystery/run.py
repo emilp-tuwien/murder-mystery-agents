@@ -3,21 +3,21 @@
     run_dir/
       run_manifest.json   config, versions, provenance, status, timing, token totals
       events.jsonl        everything that happened (source of truth)
-      llm_calls.jsonl     every LLM request: tokens, latency, content, reasoning
+      llm_calls.jsonl     every LLM request: seed, tokens, latency, content, reasoning
+      llm_prompts.jsonl.gz  the full text of every request
       transcript.md       human-readable transcript
 
-Usage:  .venv/bin/python -m mystery.run --config configs/smoke.yaml [--condition NAME] [--replicate 1] [--quiet]
+Usage:  venv/bin/python -m mystery.run --config configs/smoke.yaml [--condition NAME] [--replicate 1] [--quiet]
 """
 from __future__ import annotations
 
 import argparse
 import json
 import platform
-import subprocess
+import shutil
 import sys
 import time
 import traceback
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
@@ -29,26 +29,8 @@ from mystery.events import EventLog, read_events
 from mystery.game import Game
 from mystery.graph import build_graph, step_budget
 from mystery.llm import LLMClient
+from mystery.provenance import git_state, server_info, server_snapshot
 from mystery.scenario import Scenario
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-
-
-def git_state() -> Dict[str, Any]:
-    def git(*args: str) -> str:
-        return subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True).stdout.strip()
-    dirty = git("status", "--porcelain", "--", "mystery", "experiments", "analysis", "scenarios", "configs")
-    return {"commit": git("rev-parse", "HEAD"), "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
-            "dirty": bool(dirty), "dirty_files": dirty.splitlines()[:50]}
-
-
-def server_info(base_url: str) -> Any:
-    try:
-        with urllib.request.urlopen(base_url.rstrip("/") + "/models", timeout=10) as resp:
-            data = json.load(resp)
-        return data.get("data", data)
-    except Exception as exc:  # informational only
-        return {"error": repr(exc)}
 
 
 def _write_json(path: Path, data: Any) -> None:
@@ -103,8 +85,12 @@ def run_game(cfg: RunConfig, transport=None, console: bool = False) -> Path:
     # removed, so a failed re-run can never leave old metrics in the report.
     for stale in ("events.jsonl", "llm_calls.jsonl", "transcript.md", "run_metrics.json", "run_validation.json",
                   "judgments.jsonl", "judge_calls.jsonl", "factcheck.jsonl", "factcheck_calls.jsonl",
-                  "no_discussion.jsonl", "no_discussion_calls.jsonl"):
+                  "no_discussion.jsonl", "no_discussion_calls.jsonl", "run_checks.json", "judge_manifest.json",
+                  "factcheck_manifest.json", "no_discussion_manifest.json"):
         (run_dir / stale).unlink(missing_ok=True)
+    for prompts_file in run_dir.glob("*_prompts.jsonl.gz"):
+        prompts_file.unlink()
+    shutil.rmtree(run_dir / "earlier_analysis", ignore_errors=True)  # belongs to the game being replaced
     for table in run_dir.glob("*.csv"):
         table.unlink()
     manifest: Dict[str, Any] = {
@@ -114,6 +100,7 @@ def run_game(cfg: RunConfig, transport=None, console: bool = False) -> Path:
         "scenario": {"id": scenario.scenario_id, "hash": scenario.content_hash(), "murderer": scenario.murderer},
         "prompt_template_hashes": prompts.template_hashes(),
         "git": git_state(), "server": server_info(cfg.llm.base_url) if transport is None else "fake",
+        "server_settings": server_snapshot(cfg.llm.base_url) if transport is None else None,
         "python": platform.python_version(),
     }
     _write_json(run_dir / "run_manifest.json", manifest)
@@ -144,6 +131,7 @@ def run_game(cfg: RunConfig, transport=None, console: bool = False) -> Path:
         manifest["finished_at"] = datetime.now(timezone.utc).isoformat()
         manifest["wallclock_s"] = round(time.monotonic() - start, 1)
         manifest["verdict"] = game.verdict if game else None
+        manifest["server_settings_end"] = server_snapshot(cfg.llm.base_url) if transport is None else None
         manifest["llm"] = llm_totals(run_dir / "llm_calls.jsonl")
         events.emit("run_finished", status=manifest["status"], wallclock_s=manifest["wallclock_s"])
         _write_json(run_dir / "run_manifest.json", manifest)

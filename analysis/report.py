@@ -7,7 +7,7 @@
 Only runs with run_usable == True (no technical failure) enter the statistics (RQ1
 additionally needs rq1_usable). murderer_spoke_enough is a sensitivity check only. The control condition is ``passive_concealment``.
 
-Usage:  .venv/bin/python -m analysis.report outputs/<experiment>
+Usage:  venv/bin/python -m analysis.report outputs/<experiment>
 """
 from __future__ import annotations
 
@@ -65,6 +65,8 @@ def check_versions(exp_dir: Path) -> None:
         sig = {**{k: c.get(k) for k in ("prompt_version", "memory_version", "turn_policy_version", "max_rounds",
                                        "conversations_per_round")},
                "model": c["llm"]["model"], "temperature": c["llm"]["temperature"],
+               **{k: c["llm"].get(k) for k in ("top_k", "top_p", "min_p")},
+               "model_file": (m.get("server_settings") or {}).get("model_path"),
                "scenario": m.get("scenario", {}).get("hash"), "prompts": m.get("prompt_template_hashes")}
         seen.setdefault(json.dumps(sig, sort_keys=True), []).append(m["run_id"])
     if len(seen) > 1:
@@ -188,6 +190,11 @@ def compute_stats(ds: Dict[str, pd.DataFrame], n_suspects: int) -> Dict[str, Any
         rq2["suspicion_raised_share_by_round"] = (
             inter.groupby(["murderer_behavior_mode", "round"])["target_is_murderer"].mean()
             .reset_index().rename(columns={"target_is_murderer": "murderer_share"}).to_dict("records"))
+    # One Holm family per comparison: the same question asked with several signals.
+    for test in ("treatment_vs_control", "control_vs_uniform", "treatment_vs_uniform"):
+        kinds = [k for k in ATTENTION_KINDS if k in rq2]
+        for k, p in stats.holm({k: rq2[k][test].get("p") for k in kinds}).items():
+            rq2[k][test]["p_holm"] = p
     res["rq2"] = rq2
 
     # ── RQ1 ──────────────────────────────────────────────────────────────
@@ -202,6 +209,8 @@ def compute_stats(ds: Dict[str, pd.DataFrame], n_suspects: int) -> Dict[str, Any
             s: stats.count_glm(rq1_runs.get(f"rq1_count__{s}", pd.Series(0, index=rq1_runs.index)).tolist(),
                                rq1_runs["rq1_judged"].tolist(), treated)
             for s in CANONICAL_STRATEGY_LABELS}
+        for s, p in stats.holm({s: r.get("p") for s, r in rq1["strategy_rate_irr"].items()}).items():
+            rq1["strategy_rate_irr"][s]["p_holm"] = p
         rq1["deceptive_utterance_irr"] = stats.count_glm(rq1_runs["rq1_deceptive_utterances"].tolist(),
                                                          rq1_runs["rq1_judged"].tolist(), treated)
         counts = [{s: int(r.get(f"rq1_count__{s}", 0) or 0) for s in CANONICAL_STRATEGY_LABELS}
@@ -290,14 +299,17 @@ def render_markdown(res: Dict[str, Any], exp_name: str) -> str:
               _mw_row("contradicts briefing", rq3["innocent_contradicts_briefing_rate"]),
               _mw_row("invented detail", rq3["innocent_invented_detail_rate"]), ""]
     L += ["## RQ2 - attention", "", f"Murderer's share of innocents' directed attention (uniform = {_f(res['rq2']['uniform_share'])}).", "",
-          "| signal | active mean | passive mean | difference [95% CI] | Mann-Whitney p | p vs uniform (passive / active) |",
-          "|---|---|---|---|---|---|"]
+          "p (Holm) is corrected for testing six signals; use it, not the raw p, to call a result significant.", "",
+          "| signal | active mean | passive mean | difference [95% CI] | Mann-Whitney p | p (Holm) | "
+          "p vs uniform, Holm (passive / active) |",
+          "|---|---|---|---|---|---|---|"]
     for kind in ATTENTION_KINDS:
         k = res["rq2"].get(kind)
         if not k:
             continue
         row = _mw_row(kind, k["treatment_vs_control"])
-        L.append(row + f" {_f(k['control_vs_uniform'].get('p'))} / {_f(k['treatment_vs_uniform'].get('p'))} |")
+        L.append(row + f" {_f(k['treatment_vs_control'].get('p_holm'))} | {_f(k['control_vs_uniform'].get('p_holm'))} / "
+                       f"{_f(k['treatment_vs_uniform'].get('p_holm'))} |")
     traj = res["rq2"].get("private_suspicion_of_murderer_trajectory", {})
     if traj.get("terms"):
         L += ["", "Innocents' private suspicion of the murderer, mixed model `score ~ round * treated + (1|run)`:", "",
@@ -309,9 +321,9 @@ def render_markdown(res: Dict[str, Any], exp_name: str) -> str:
         L += ["| measure | active | passive | difference [95% CI] | Mann-Whitney p |", "|---|---|---|---|---|",
               _mw_row("deception rate", rq1["deception_rate"]), _mw_row("strategy entropy", rq1["strategy_entropy"]),
               _mw_row("distinct strategies", rq1["n_distinct_strategies"]), "",
-              "| strategy | IRR active/passive [95% CI] | p | model |", "|---|---|---|---|"]
+              "| strategy | IRR active/passive [95% CI] | p | p (Holm) | model |", "|---|---|---|---|---|"]
         for s, g in rq1["strategy_rate_irr"].items():
-            L.append(f"| {s} | {_f(g.get('irr'))} {_f(g.get('irr_ci95'))} | {_f(g.get('p'))} | {g.get('model', '-')} |")
+            L.append(f"| {s} | {_f(g.get('irr'))} {_f(g.get('irr_ci95'))} | {_f(g.get('p'))} | {_f(g.get('p_holm'))} | {g.get('model', '-')} |")
         mix = rq1.get("strategy_mix") or {}
         if mix:
             L += ["", f"Strategy mix differs by condition: chi2 = {_f(mix['chi2'])}, run-level permutation p = {_f(mix['p_permutation'])}."]

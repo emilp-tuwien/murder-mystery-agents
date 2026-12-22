@@ -1,7 +1,4 @@
-"""Desired-behavior regressions for defects found in the code audit.
-
-Strict xfails document unfixed defects; remove the marks when fixing them.
-"""
+"""Regressions for defects found in the code audit (all fixed)."""
 import json
 from types import SimpleNamespace
 
@@ -14,14 +11,12 @@ from mystery.run import run_game
 from experiments.runner import _status
 
 
-@pytest.mark.xfail(strict=True, reason="Zero notes currently uses [-0:] and exposes all notes")
 def test_zero_private_notes_hides_notes(scenario):
     agent = Agent(scenario.names[0], scenario, RunConfig(private_notes_shown=0), None)
     agent.notes = ["private old note"]
     assert agent._turn_view("", 1)["notes"] == []
 
 
-@pytest.mark.xfail(strict=True, reason="RunConfig lacks numeric bounds")
 @pytest.mark.parametrize("field,value", [("max_rounds", 0), ("conversations_per_round", -1),
                                           ("private_notes_shown", -1), ("transcript_window_turns", -1)])
 def test_invalid_configuration_rejected(field, value):
@@ -29,7 +24,6 @@ def test_invalid_configuration_rejected(field, value):
         RunConfig(**{field: value})
 
 
-@pytest.mark.xfail(strict=True, reason="Duplicate conditions produce identical output paths")
 def test_duplicate_condition_names_rejected():
     with pytest.raises(ValueError):
         expand_experiment(ExperimentConfig(base={}, conditions=[{"name": "same"}, {"name": "same"}]))

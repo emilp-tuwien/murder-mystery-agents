@@ -32,13 +32,20 @@ Validity safeguards:
 - **Separate judge model (optional).** Set `judge.base_url` / `judge.model` to
   judge with a different model than the one that played.
 
+**Versions.** `judge_manifest.json` stores the code hashes, commit, model and server settings of each judge run.
+Judging again moves the earlier labels to `earlier_analysis/` instead of overwriting them.
+
 Human validation (`analysis/human_validation.py`):
-1. `export` writes a **blinded** annotation sheet. It contains no judge labels,
-   condition or run ID, and is stratified by the judge's yes/no decision; the
-   strata weights go in a separate key file.
-2. A human annotates the sheet.
-3. `agreement` reports Cohen's κ for deceptive yes/no (per utterance) and
-   per-strategy presence. The target is κ ≥ 0.6.
+1. `export` writes two annotation sheets without judge labels, condition or run ID:
+   - **blinded** (80 lines): all suspects, innocents included, compared with the blinded pass. Gives the share of
+     innocent lines the judge calls deceptive and the human does not;
+   - **informed** (40 lines): murderer lines, annotated with `ground_truth.txt`, compared with the informed pass
+     that RQ1 uses.
+   Lines are drawn evenly from speaker role x judge decision; the weights go in the key files.
+2. A human annotates the blinded sheet first, then the informed one. The author knows who the murderer is, so the
+   blinded sheet is blind to the judge's label but not to the role: name this in the limitations.
+3. `agreement` reports Cohen's κ, weighted back to the full data, with a bootstrap interval, per role and per
+   strategy. The target is κ ≥ 0.6.
 
 ## Fact check of innocents (`analysis/factcheck.py`)
 
@@ -56,7 +63,7 @@ in innocent accuracy.
 ## Version check
 
 `analysis.report` stops if the runs of an experiment differ in prompt, memory or turn-policy version, prompt files,
-scenario files, model, temperature or game length.
+scenario files, model, model file, sampling settings or game length.
 
 ## Tables (`analysis/tables.py`)
 
@@ -103,6 +110,11 @@ scenario files, model, temperature or game length.
 
 The unit is the run, and only usable runs enter. Every result carries an effect
 size and a 95% CI.
+
+**Several tests per question.** Holm-corrected p-values (`p (Holm)`) are reported within each family: the ten
+strategies of RQ1, and the six attention signals of RQ2 for each comparison (coached vs uncoached, each condition vs
+uniform). Significance claims use the corrected value. The main outcome per RQ is fixed after the pilot and before
+the final runs (`DECISIONS.md`).
 
 **RQ3:**
 - solve rate against chance: exact binomial test, with a Wilson CI;

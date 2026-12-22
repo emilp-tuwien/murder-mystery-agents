@@ -9,10 +9,13 @@
   also returns the probabilities of the first generated token (used to read a
   bid as an expected value instead of a single sampled digit).
 * Every call, including failed attempts, is appended to ``llm_calls.jsonl``
-  with prompt/completion tokens and latency.
+  with seed, prompt/completion tokens and latency. The full requests go to a
+  compressed file beside it (``llm_calls.jsonl`` -> ``llm_prompts.jsonl.gz``),
+  linked by ``call`` and ``prompt_hash``.
 """
 from __future__ import annotations
 
+import gzip
 import hashlib
 import itertools
 import json
@@ -54,6 +57,10 @@ def system(text: str) -> Message:
 
 def user(text: str) -> Message:
     return {"role": "user", "content": text}
+
+
+def prompt_log_path(call_log_path: Path) -> Path:
+    return call_log_path.with_name(call_log_path.name.replace("_calls.jsonl", "_prompts.jsonl.gz"))
 
 
 class LLMClient:
@@ -135,6 +142,11 @@ class LLMClient:
             max_tokens=self.settings.max_tokens,
             extra_body={"chat_template_kwargs": {"enable_thinking": thinking}},
         )
+        if self.settings.top_p is not None:
+            kwargs["top_p"] = self.settings.top_p
+        for key in ("top_k", "min_p"):  # llama.cpp settings outside the OpenAI API
+            if getattr(self.settings, key) is not None:
+                kwargs["extra_body"][key] = getattr(self.settings, key)
         if extra:
             extra = dict(extra)
             for key in ("logprobs", "top_logprobs", "max_tokens"):
@@ -153,6 +165,7 @@ class LLMClient:
             # same seed would just reproduce the same truncated output.
             call_index = next(self._counter)
             kwargs["seed"] = (self.seed * 100_003 + call_index) % (2**31)
+            self._log_prompt({"call": call_index, "kind": kind, "agent": agent, "prompt_hash": prompt_hash, **kwargs})
             start = time.monotonic()
             try:
                 response = self._create(**kwargs)
@@ -179,7 +192,7 @@ class LLMClient:
             )
             record = {
                 "call": call_index, "kind": kind, "agent": agent, "attempt": attempt, "retry": retry,
-                "event": "ok", "thinking": thinking, "prompt_hash": prompt_hash,
+                "event": "ok", "seed": kwargs["seed"], "thinking": thinking, "prompt_hash": prompt_hash,
                 "prompt_tokens": result.prompt_tokens, "completion_tokens": result.completion_tokens,
                 "latency_s": result.latency_s, "finish_reason": result.finish_reason,
                 "content": result.content,
@@ -194,6 +207,12 @@ class LLMClient:
                 continue
             return result
         raise LLMError(f"{kind}/{agent}: request failed after retries: {last_error!r}")
+
+    def _log_prompt(self, record: Dict[str, Any]) -> None:
+        if self.call_log_path is None or not self.settings.log_prompts:
+            return
+        with self._lock, gzip.open(prompt_log_path(self.call_log_path), "at", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     def _log(self, record: Dict[str, Any]) -> None:
         record = {"ts": time.time(), **record}

@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from analysis.taxonomy import CANONICAL_STRATEGY_LABELS, TAXONOMY
+from analysis.versions import start_step
 from mystery.config import RunConfig
 from mystery.events import read_events
 from mystery.llm import LLMClient, LLMError, system, user
@@ -155,6 +156,9 @@ def judge_run(run_dir: Path, *, transport=None) -> Path:
     utterances = _speaker_utterances(events)
     clues = [{"number": e["clue_number"], "text": e["text"], "round": e["round"]}
              for e in events if e["type"] == "clue_revealed"]
+    start_step(run_dir, "judge", ["judgments.jsonl", "judge_calls.jsonl", "judge_prompts.jsonl.gz"], cfg,
+               transport=transport, base_url=cfg.judge.base_url, model=cfg.judge.model,
+               temperature=cfg.judge.temperature)
     llm = LLMClient(cfg.llm, seed=cfg.run_seed + 7_000_000, call_log_path=run_dir / "judge_calls.jsonl",
                     base_url=cfg.judge.base_url, model=cfg.judge.model, temperature=cfg.judge.temperature,
                     transport=transport)
@@ -173,7 +177,6 @@ def judge_run(run_dir: Path, *, transport=None) -> Path:
             jobs += [("blinded", i) for i in idx]
 
     out_path = run_dir / "judgments.jsonl"
-    (run_dir / "judge_calls.jsonl").unlink(missing_ok=True)
     system_cache: Dict[tuple, str] = {}
     with open(out_path, "w", encoding="utf-8") as fh:
         for mode, i in jobs:

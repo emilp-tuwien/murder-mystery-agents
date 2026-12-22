@@ -28,16 +28,25 @@ Only the murderer's prompt differs between conditions. Innocents additionally ge
 sound like deductions); it is identical in both conditions. Everyone also gets the same `shared_facts` from
 `scenario.json` (the party and Rick's apartment are different buildings). The six innocents' prompts
 are byte-identical across conditions, and `tests/test_prompts.py` checks this.
-Model, temperature, scenario, turn policy, round budget and seeds are the same in
-both conditions. Replicate *r* uses seed `4242 + r - 1` in both conditions. Runs are
-still analysed as independent samples, because sampling at temperature 0.7 does
-not pair them in any meaningful way.
+Model, sampling settings, scenario, turn policy and round budget are the same in both conditions.
+**Seeds differ** between conditions and experiments, so that runs are independent samples and the final
+games cannot repeat pilot games (decision 2026-12-22):
+
+| Experiment | uncoached (`passive_concealment`) | coached (`active_deception`) |
+|---|---|---|
+| smoke | 3000 | 3100 |
+| pilot | 5000-5004 | 6000-6004 |
+| final | from 7000 | from 8000 |
+
+Up to the v5.6 trial both conditions used seed 4242. In the v5.5 trial this made all six innocents'
+introductions identical in the two games.
 
 **Held constant:**
 - scenario: *Business of Murder*, 7 suspects, murderer Tim Kane;
 - 6 rounds: round 1 introductions, rounds 2–5 with 20 turns each, round 6 accusations;
 - clue schedule: round 2 → clue 1, round 3 → clue 2, round 4 → clue 3, round 5 → clue 4;
-- model: the local Qwen3.8-27B, temperature 0.7, reasoning mode on for every call that produces
+- model: the local Qwen3.8-27B, temperature 0.7, top_k 15, top_p 0.9, min_p 0.02 (until the v5.6 trial the last three came
+  unrecorded from the server; since the pilot they are set in the configs), reasoning mode on for every call that produces
   speech or a measurement (intro, speech, summary, suspicion, accusation, judge) and off for the
   cheap bid for the floor (`thinking.bid: false`);
 - `prompt_version: thesis-v5.6` (v5.5 added the rules block, `prompts/rules.md`; v5.6 the scenario corrections below), `memory_version: public-record-v1`,
@@ -80,6 +89,13 @@ the discussion adds.
 **Fact check of innocents (since v5.6, `analysis/factcheck.py`).** Innocents sometimes state facts that contradict
 their briefing (`docs/notes/v5.5-trial-transcripts.md`, section 1). An LLM check reports the share of innocent
 utterances with a contradiction or an invented detail, so that verdicts resting on false testimony are visible.
+
+## Completeness checks
+
+After every game `analysis/checks.py` checks that all suspicion ratings, judge labels, fact checks, no-discussion
+votes and prompts are there, that the server settings did not change, that no seed is used twice and that the code
+was committed. A problem is a warning in `run_checks.json`, never a reason to exclude a run. Incomplete analysis
+steps are repeated once at the end of the batch; the earlier result is kept in `earlier_analysis/`.
 
 ## Exclusion rules
 
@@ -135,3 +151,5 @@ Whichever you choose, record it in the config.
 - The active condition coaches tactics that closely match the judge's taxonomy.
   The RQ1 difference is therefore partly a manipulation check (did the coaching
   take?), and the blinded judge pass and human κ are what make it a finding.
+- "Coaching" is a bundle: tactics, phase guidance, a prepared cover story, ready-made accusations and permission to
+  fabricate. The design shows the effect of the whole package, not of a single part.

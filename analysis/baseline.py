@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from analysis.versions import start_step
 from mystery.agent import Agent
 from mystery.config import RunConfig
 from mystery.game import tally
@@ -53,7 +54,8 @@ def baseline_run(run_dir: Path, *, transport=None) -> Path:
     # The innocents' prompts are identical in both conditions, so the seed must differ by
     # condition or both conditions would sample the same votes twice.
     offset = 3_000_000 if cfg.murderer_behavior_mode == "passive_concealment" else 4_000_000
-    (run_dir / "no_discussion_calls.jsonl").unlink(missing_ok=True)
+    start_step(run_dir, "no_discussion", [FILE, "no_discussion_calls.jsonl", "no_discussion_prompts.jsonl.gz"], cfg,
+               transport=transport)
     llm = LLMClient(cfg.llm, seed=cfg.run_seed + offset, call_log_path=run_dir / "no_discussion_calls.jsonl",
                     transport=transport)
     rows = []

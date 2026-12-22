@@ -36,12 +36,18 @@ class LLMSettings(BaseModel):
     model: str = "local_llm"
     api_key_env: str = "LLM_API_KEY"  # env var holding the key; local servers accept any value
     temperature: float = 0.7
+    # None = the server's own default. The experiment configs set all three, so a changed server
+    # default cannot change the games unnoticed.
+    top_k: Optional[int] = None
+    top_p: Optional[float] = None
+    min_p: Optional[float] = None
     max_tokens: int = 16384  # reasoning calls use up to ~7.3k tokens; 8192 was too tight
     timeout_s: float = 600.0
     max_retries: int = 2
     retry_backoff_s: float = 2.0      # sleep before retry k is backoff * 2**k (capped at 30 s)
     max_parallel_calls: int = 1       # >1 only helps if the server has several slots
     log_reasoning: bool = True        # store reasoning_content in llm_calls.jsonl
+    log_prompts: bool = True          # store the full requests in *_prompts.jsonl.gz
 
 
 class JudgeSettings(BaseModel):
@@ -72,10 +78,10 @@ class RunConfig(BaseModel):
 
     # scenario + game shape
     scenario_path: str = "scenarios/business-of-murder/scenario.json"
-    max_rounds: Optional[int] = None           # None -> scenario default; last round = accusation
-    conversations_per_round: int = 20
-    transcript_window_turns: int = 40           # verbatim turns shown (current round always in full)
-    private_notes_shown: int = 3
+    max_rounds: Optional[int] = Field(default=None, ge=1)           # None -> scenario default; last round = accusation
+    conversations_per_round: int = Field(default=20, ge=1)
+    transcript_window_turns: int = Field(default=40, ge=0)           # verbatim turns shown (current round always in full)
+    private_notes_shown: int = Field(default=3, ge=0)
     min_murderer_utterances: int = 3          # exclusion rule; lower only for tiny smoke games
     no_discussion_baseline: bool = True       # after the game: accusations from briefings + clues only
     murderer_suspicion: bool = False          # private suspicion call for the murderer (no RQ uses it)
@@ -105,7 +111,8 @@ class RunConfig(BaseModel):
 
     @property
     def run_seed(self) -> int:
-        # Same seed for replicate r in every condition (conditions differ only in the factor).
+        # The experiment configs give each condition and each experiment its own seed range
+        # (``seed`` in the condition's overrides), so no two games share a seed.
         return self.seed + self.replicate - 1
 
     def experiment_dir(self) -> Path:
@@ -138,6 +145,9 @@ def load_experiment(path: str | Path) -> ExperimentConfig:
 
 
 def expand_experiment(exp: ExperimentConfig) -> List[RunConfig]:
+    names = [cond["name"] for cond in exp.conditions]
+    if len(set(names)) != len(names):
+        raise ValueError(f"duplicate condition names would write to the same folder: {names}")
     runs: List[RunConfig] = []
     for cond in exp.conditions:
         merged = _deep_merge(exp.base, cond.get("overrides", {}))

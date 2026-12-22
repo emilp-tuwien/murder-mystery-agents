@@ -101,7 +101,7 @@ class Agent:
         return clean_utterance(result.content, self.name, self.scenario.address_aliases)
 
     def _turn_view(self, record_text: str, turn_in_round: int) -> Dict[str, Any]:
-        return dict(record_text=record_text, notes=self.notes[-self.config.private_notes_shown:],
+        return dict(record_text=record_text, notes=self.notes[-self.config.private_notes_shown:] if self.config.private_notes_shown else [],
                     round_num=self._round, max_rounds=self.max_rounds, turn_in_round=turn_in_round,
                     turns_per_round=self.config.conversations_per_round, people=self.scenario.names)
 

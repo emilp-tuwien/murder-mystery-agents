@@ -6,13 +6,16 @@ base:
   max_rounds: 3                # round 2 = only discussion round, so all 4 clues are revealed there
   conversations_per_round: 4
   min_murderer_utterances: 0   # 4 turns are too few to require the murderer to speak
-  seed: 4242
   llm:
     base_url: http://192.168.11.11:8080/v1
     model: local_llm
     temperature: 0.7
+    top_k: 15                  # these three are the server's defaults of 2026-12-22, fixed here
+    top_p: 0.9
+    min_p: 0.02
+# Every condition of every experiment has its own seed range, so no two games share a seed.
 conditions:
   - name: passive-concealment
-    overrides: {murderer_behavior_mode: passive_concealment}
+    overrides: {murderer_behavior_mode: passive_concealment, seed: 3000}
   - name: active-deception
-    overrides: {murderer_behavior_mode: active_deception}
+    overrides: {murderer_behavior_mode: active_deception, seed: 3100}

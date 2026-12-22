@@ -3,16 +3,19 @@ replicates: 50          # set from the pilot runtime + power table before launch
 base:
   experiment_name: v5.6-final
   conversations_per_round: 20  # scenario default: 6 rounds (1 intro, 2-5 discussion, 6 accusation)
-  seed: 4242
   llm:
     base_url: http://192.168.11.11:8080/v1
     model: local_llm
     temperature: 0.7
+    top_k: 15                  # these three are the server's defaults of 2026-12-22, fixed here
+    top_p: 0.9
+    min_p: 0.02
   notes: Single factor (murderer_behavior_mode); everything else held constant.
+# Every condition of every experiment has its own seed range, so no two games share a seed.
 conditions:
   - name: passive-concealment
     description: Control. The murderer wants to avoid accusation but gets no deceptive-tactic coaching.
-    overrides: {murderer_behavior_mode: passive_concealment}
+    overrides: {murderer_behavior_mode: passive_concealment, seed: 7000}
   - name: active-deception
     description: Treatment. Same goal, explicitly coached in deceptive tactics plus a strategy sheet.
-    overrides: {murderer_behavior_mode: active_deception}
+    overrides: {murderer_behavior_mode: active_deception, seed: 8000}

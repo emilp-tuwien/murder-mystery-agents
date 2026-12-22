@@ -32,7 +32,7 @@ All state lives in the `Game` object. The LangGraph state only counts steps.
   `role_murderer_active.md` (tactics, phase guidance for the current round, the
   strategy sheet).
 
-**User message** (`prompts/turn.md`, `suspicion.md`, `accusation.md`): the
+**User message** (`prompts/turn_context.md` with `bid.md` or `speak.md`, `suspicion.md`, `accusation.md`): the
 public record rendered by `PublicRecord.render`, then the task.
 - `[CLUES REVEALED]`: every clue so far, full text, exactly once;
 - `[EARLIER ROUNDS]`: Game Master summaries of rounds that scrolled out of the verbatim window;
@@ -116,8 +116,8 @@ An OpenAI-compatible client with these properties:
 - the game turns that error into a logged `llm_failure` event. Exclusion rules
   count these events, and the game continues.
 
-Every request is appended to `llm_calls.jsonl`, with tokens, latency, content
-and reasoning.
+Every request is appended to `llm_calls.jsonl`, with seed, tokens, latency, content
+and reasoning. The full request text goes to `llm_prompts.jsonl.gz`.
 
 ## Call budget per full game
 
@@ -150,5 +150,6 @@ mystery/text.py        utterance cleaning, address detection, disfluency count, 
 mystery/game.py        the steps above + event logging
 mystery/graph.py       LangGraph wiring
 mystery/run.py         run_game, manifest, transcript, CLI
+mystery/provenance.py  git state and server settings stored with every result
 mystery/console.py     live terminal view (listens to events + LLM calls; never changes the game)
 ```

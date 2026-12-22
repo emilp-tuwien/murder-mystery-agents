@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Literal
 from pydantic import BaseModel, ConfigDict
 
 from analysis.judge import _line, _norm, _speaker_utterances
+from analysis.versions import start_step
 from mystery.config import RunConfig
 from mystery.events import read_events
 from mystery.llm import LLMClient, LLMError, system, user
@@ -98,7 +99,9 @@ def fact_check_run(run_dir: Path, *, transport=None) -> Path:
     events = read_events(run_dir / "events.jsonl")
     utterances = _speaker_utterances(events)
     clues = [e for e in events if e["type"] == "clue_revealed"]
-    (run_dir / "factcheck_calls.jsonl").unlink(missing_ok=True)
+    start_step(run_dir, "factcheck", ["factcheck.jsonl", "factcheck_calls.jsonl", "factcheck_prompts.jsonl.gz"], cfg,
+               transport=transport, base_url=cfg.judge.base_url, model=cfg.judge.model,
+               temperature=cfg.judge.temperature)
     llm = LLMClient(cfg.llm, seed=cfg.run_seed + 9_000_000, call_log_path=run_dir / "factcheck_calls.jsonl",
                     base_url=cfg.judge.base_url, model=cfg.judge.model, temperature=cfg.judge.temperature,
                     transport=transport)

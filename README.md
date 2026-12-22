@@ -25,12 +25,18 @@ python3.12 -m venv venv
 venv/bin/pip install -r requirements.txt
 ```
 
-The LLM is any OpenAI-compatible server; the configs point at the local
-llama.cpp server (`http://192.168.11.11:8080/v1`, model `local_llm`). Check that it
-is up first:
+The LLM is any OpenAI-compatible server. Set its address and model name in the config
+(`llm.base_url`, `llm.model`); the thesis runs used a llama.cpp server with Qwen3.8-27B
+(`IQ4_XS` GGUF). Check that it is up first:
 
 ```bash
-curl -s http://192.168.11.11:8080/v1/models
+curl -s <base_url>/models
+```
+
+Set a second place for the results; every finished game is copied there and verified:
+
+```bash
+export MMA_BACKUP_DIR=/path/to/existing/folder     # or --backup-dir
 ```
 
 ## Run
@@ -68,6 +74,13 @@ tests/        offline tests with a fake LLM; live tests behind MMA_LIVE=1
 outputs/      run artifacts (outputs/<experiment>/runs/<run_id>/...)
 ```
 
+## Scenario credit
+
+*The Business of Murder* was written by J. Hanju Kim, who published it as a freeware party game
+(<https://www.darkshire.net/jhkim/rpg/murder/business.html>). The character and clue texts in
+`scenarios/business-of-murder/` are that work with the changes listed in `docs/STUDY_DESIGN.md`.
+They are **not** covered by the MIT license of this repository, which applies to the code only.
+
 ## Outputs
 
 ```
@@ -76,13 +89,17 @@ outputs/<experiment>/
   runs/<run_id>/
     run_manifest.json   config, git commit + dirty flag, server model, prompt hashes, status, timing, tokens
     events.jsonl        everything that happened (source of truth)
-    llm_calls.jsonl     every LLM call: tokens, latency, output, reasoning
+    llm_calls.jsonl     every LLM call: seed, tokens, latency, output, reasoning
+    llm_prompts.jsonl.gz  the full request of every call (also judge_, factcheck_, no_discussion_)
     judge_calls.jsonl   the judge's LLM calls
     transcript.md       readable transcript
     judgments.jsonl     deception judgments (informed + blinded)
     utterances.csv interactions.csv turns.csv suspicion.csv accusations.csv judgments.csv labels.csv
     run_metrics.json    one flat row of RQ metrics
     run_validation.json exclusion checks
+    run_checks.json     is all data there? (warnings only, never excludes a run)
+    judge_manifest.json code version, model and server settings of the judge (also factcheck_, no_discussion_)
+    earlier_analysis/   results of earlier judge runs; never overwritten
   dataset/*.csv         all runs concatenated (runs.csv = one row per run)
   stats_results.json    every test result
   stats_report.md       readable report
