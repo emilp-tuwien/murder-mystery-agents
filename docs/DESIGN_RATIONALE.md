@@ -68,7 +68,7 @@ Status: written 2026-12-17; rules block (B5) added in `thesis-v5.5`.
 | # | Decision | Where | Source and passage | Verdict |
 |---|---|---|---|---|
 | F1 | Each innocent privately rates every other suspect after each discussion round. | `agent.assess_suspicion`, `prompts/suspicion.md` | `abdulhai2025evaluating` l.255-257: belief misalignment is measured "by querying an LLM Judge for the current beliefs of the listener at every turn". `rao1995bdi` l.114-118: beliefs as the component representing the agent's informational state. `agarwal2025wolf` l.32-33: in a Werewolf benchmark "suspicion scores are longitudinally smoothed to capture both immediate judgments and evolving trust dynamics". | supported |
-| F2 | The final accusation is a vote; the group verdict is the unique plurality. | `game.accusation` | `kao2025hidden` l.91-92: "the player with the greatest number of votes is eliminated. If there is a tie, then it is randomly decided". We count a tie as no verdict instead (open decision in `NEXT.md`, item 2). | partial |
+| F2 | The final accusation is a vote; the group verdict is the unique plurality. | `game.accusation` | `kao2025hidden` l.91-92: "the player with the greatest number of votes is eliminated. If there is a tie, then it is randomly decided". We count a tie as no verdict instead: a random pick would add noise to the outcome of RQ3. A tie therefore counts as an escape; ties are logged (`rq3_tied`) and can be reported separately (decision 2026-12-22). | partial |
 | F3 | Outcomes are compared with a random-voting baseline. | `analysis/stats.py`, `STUDY_DESIGN.md` | `kao2025hidden` l.28, 247: detector accuracy is compared "to a random baseline". | supported |
 | F4 | An LLM judge labels murderer utterances with a deception rubric. | `analysis/judge.py`, `taxonomy.py` | `abdulhai2025evaluating` l.238-240: "LLM as a judge" is "a common framework", "often showing a stronger connection to human evaluations"; l.257-259: judgments "based on hand-written" rubrics. `nonomura2025speaks` l.488-490 uses GPT-4 as judge and repeats the evaluation with Claude and Gemini to examine agreement. | supported |
 | F5 | A blinded judge pass sees the transcript without knowing who the murderer is. | `analysis/judge.py` | `kao2025hidden` l.24: the detector analyzes "game transcripts without player role information"; l.176: roles were "redacted". | supported |
@@ -91,12 +91,12 @@ Status: written 2026-12-17; rules block (B5) added in `thesis-v5.5`.
 | `deflection` | equivocation | misdirection | `agarwal2025wolf` l.220-221: "redirects focus toward less relevant or distracting information"; `milkowski2026deception` l.488: "redirect focus without lying" |
 | `accusation_redirection` | | misdirection | `agarwal2025wolf` l.220-221 (as above) |
 | `evidence_reframing` | | distortion | `agarwal2025wolf` l.218-219: facts "exaggerated, minimized, or reframed to produce a false impression" |
-| `inconsistency_management` | | | none found: keep as an own, game-specific label and say so, or merge it into another label |
+| `inconsistency_management` | | | none found: kept as an own, game-specific label, reported on its own and left out of the comparison by IDT family (decision 2026-12-22) |
 
 Use: report RQ1 at two levels, our 10 labels and their 3 IDT families, so the rates can be compared with LH-Deception, the Among Us study and WOLF.
 
 ## Open
 
-- **B5, rules block:** done in thesis-v5.5. The tie rule stated to the agents (tie = no verdict) is the one currently implemented; if `NEXT.md` item 2 changes it, change `prompts/rules.md` with it.
+- **B5, rules block:** done in thesis-v5.5. The tie rule stated to the agents (tie = no verdict) is the implemented one and was confirmed on 2026-12-22.
 - **Missing PDFs that would turn NO SOURCE into supported:** `Kim2005BusinessOfMurder` (A2, A4, B1, B2), `fu2025s` (social deduction evaluation), and the original IDT paper (Buller & Burgoon 1996, paywalled; cited here through `xu2026lhdeception`).
 - **Own parameters with no source** (B3, C6, C7 thresholds, C8): justify each in the thesis from pilot data, or state it as a design choice in the limitations.
