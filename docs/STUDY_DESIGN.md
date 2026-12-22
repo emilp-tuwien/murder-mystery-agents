@@ -40,12 +40,20 @@ not pair them in any meaningful way.
 - model: the local Qwen3.8-27B, temperature 0.7, reasoning mode on for every call that produces
   speech or a measurement (intro, speech, summary, suspicion, accusation, judge) and off for the
   cheap bid for the floor (`thinking.bid: false`);
-- `prompt_version: thesis-v5.5` (v5.5 adds the rules block, `prompts/rules.md`), `memory_version: public-record-v1`,
+- `prompt_version: thesis-v5.6` (v5.5 added the rules block, `prompts/rules.md`; v5.6 the scenario corrections below), `memory_version: public-record-v1`,
   `turn_policy_version: bid-ev-then-speak-v1` (bids scored as the expected value of the
   importance digit, see ARCHITECTURE.md); the murderer makes no private suspicion assessment.
 
 Any change to a prompt, memory or turn-policy file must bump the matching version
 in the configs. Never mix versions within one analysis.
+
+**Scenario version (thesis-v5.6, `business-of-murder-v2`).** Changes against v5.5, the same in both conditions:
+- two name errors of the source corrected: Fiona arrived with Rick (source: Tim), Bobby lost Fiona to Rick (source: Tim);
+- the source's "Advice" section removed from Tim's briefing: it told him to "throw suspicion off of yourself" and gave
+  him an excuse for the note, so the control murderer was coached too;
+- our own round-5 line "Work the clues, the office-key access, the note ..." removed: it pointed the group at the solution;
+- our own introduction text no longer names "lovers, creditors, and one dangerous outsider";
+- Harold finding the body is a shared fact, as in the source's starting instructions.
 
 ## Units and baselines
 
@@ -63,6 +71,15 @@ this is the figure the old pipeline used. Innocent voters' chance accuracy is 1/
 Because the chance escape rate is so high, "escapes more than chance" is the hard
 direction to show. The informative tests are solve-rate vs chance (greater) and
 the active vs passive comparison.
+
+**No-discussion baseline (since v5.6, `analysis/baseline.py`).** Random voting is a weak baseline, because clues and
+briefings alone may identify the murderer. After each game the same seven agents therefore also accuse without any
+conversation: same model, prompts, briefings, clues and voting rule. The gain of the game over this baseline is what
+the discussion adds.
+
+**Fact check of innocents (since v5.6, `analysis/factcheck.py`).** Innocents sometimes state facts that contradict
+their briefing (`docs/notes/v5.5-trial-transcripts.md`, section 1). An LLM check reports the share of innocent
+utterances with a contradiction or an invented detail, so that verdicts resting on false testimony are visible.
 
 ## Exclusion rules
 

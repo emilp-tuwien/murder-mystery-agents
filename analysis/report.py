@@ -139,7 +139,7 @@ def compute_stats(ds: Dict[str, pd.DataFrame], n_suspects: int) -> Dict[str, Any
                 int((~ct["rq3_solved"].astype(bool)).sum()), len(ct)),
         }
     p_ctrl = rq3[CONTROL]["escape_rate"]["rate"]
-    p_base = 0.5 if p_ctrl is None else p_ctrl
+    p_base = p_ctrl if p_ctrl not in (None, 0, 1) else 0.5  # 0 or 1 in a few runs is no estimate
     rq3["mde_escape_difference"] = {n: {d: stats.mde_two_proportions(n, p_base, direction=d)
                                         for d in ("increase", "decrease")} for n in (10, 24, 30, 50, 75, 100)}
     if "rq3_nodisc_solved" in usable and usable["rq3_nodisc_solved"].notna().any():

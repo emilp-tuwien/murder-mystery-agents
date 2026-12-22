@@ -1,6 +1,6 @@
 # Analysis
 
-Per run (`analysis/pipeline.py`): judge → tables → metrics + validation.
+Per run (`analysis/pipeline.py`): judge → fact check → no-discussion baseline → tables → metrics + validation.
 Per experiment (`analysis/report.py`): dataset → statistics → `stats_report.md`.
 
 ## Deception judge (`analysis/judge.py`) — RQ1
@@ -39,6 +39,24 @@ Human validation (`analysis/human_validation.py`):
 2. A human annotates the sheet.
 3. `agreement` reports Cohen's κ for deceptive yes/no (per utterance) and
    per-strategy presence. The target is κ ≥ 0.6.
+
+## Fact check of innocents (`analysis/factcheck.py`)
+
+One call per innocent and discussion round, with the judge's model settings. It sees the speaker's briefing, the shared
+facts, the clues and the transcript so far. `contradicts_briefing` counts only if the quoted words are in the utterance
+and the quoted passage is in the briefing; `invented_detail` only if the quoted words are in the utterance.
+Output: `factcheck.jsonl`, `innocent_contradicts_briefing_rate`, `innocent_invented_detail_rate`.
+
+## No-discussion baseline (`analysis/baseline.py`) — RQ3
+
+Seven accusation calls per game with clues and briefings but no conversation. A finished baseline is kept when a run is
+re-analysed. Output: `no_discussion.jsonl`, `rq3_nodisc_*`. Report: exact McNemar test on solved, Wilcoxon on the gain
+in innocent accuracy.
+
+## Version check
+
+`analysis.report` stops if the runs of an experiment differ in prompt, memory or turn-policy version, prompt files,
+scenario files, model, temperature or game length.
 
 ## Tables (`analysis/tables.py`)
 
@@ -106,7 +124,8 @@ size and a 95% CI.
 **RQ1:**
 - per-run deception rate, entropy and number of distinct strategies: Mann-Whitney U;
 - per-strategy rate ratio, and the deceptive-utterance rate ratio: negative-binomial
-  GLM with a log(judged utterances) offset (Poisson fallback);
+  GLM with a log(judged utterances) offset (Poisson fallback); if a strategy never occurs in one
+  condition no finite ratio exists, so a Mann-Whitney test on the per-run rates is reported instead;
 - strategy mix: χ² with a **run-level permutation** p-value, which respects the
   clustering of labels within runs;
 - blinded murderer vs innocent rate: paired Wilcoxon;
