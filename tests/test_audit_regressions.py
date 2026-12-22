@@ -35,7 +35,6 @@ def test_duplicate_condition_names_rejected():
         expand_experiment(ExperimentConfig(base={}, conditions=[{"name": "same"}, {"name": "same"}]))
 
 
-@pytest.mark.xfail(strict=True, reason="Resume checks status but ignores config drift")
 def test_changed_config_not_treated_as_completed(tmp_path):
     original = RunConfig(output_root=str(tmp_path), conversations_per_round=2)
     original.run_dir().mkdir(parents=True)
@@ -45,7 +44,6 @@ def test_changed_config_not_treated_as_completed(tmp_path):
     assert _status(changed) != "completed"
 
 
-@pytest.mark.xfail(strict=True, reason="Cleanup deletes previous artifacts before validating scenario")
 def test_invalid_rerun_preserves_previous_results(tmp_path):
     cfg = RunConfig(output_root=str(tmp_path), scenario_path=str(tmp_path / "missing.json"))
     cfg.run_dir().mkdir(parents=True)
@@ -56,7 +54,6 @@ def test_invalid_rerun_preserves_previous_results(tmp_path):
     assert artifact.read_text() == "previous results\n"
 
 
-@pytest.mark.xfail(strict=True, reason="Game construction is outside the failure-finalization block")
 def test_initialization_failure_finalizes_manifest(tmp_path, monkeypatch):
     import mystery.run as run
     cfg = RunConfig(output_root=str(tmp_path), max_rounds=2)
@@ -65,3 +62,46 @@ def test_initialization_failure_finalizes_manifest(tmp_path, monkeypatch):
         run_game(cfg, transport=lambda **kw: None)
     manifest = json.loads((cfg.run_dir() / "run_manifest.json").read_text())
     assert manifest["status"] == "failed"
+
+
+def test_unchanged_config_stays_completed_and_judge_changes_do_not_count(tmp_path):
+    cfg = RunConfig(output_root=str(tmp_path))
+    cfg.run_dir().mkdir(parents=True)
+    old = cfg.model_dump()
+    del old["murderer_suspicion"]  # a field added after the run
+    old["judge"]["context_before"] = 9
+    (cfg.run_dir() / "run_manifest.json").write_text(json.dumps({"status": "completed", "config": old}))
+    assert _status(cfg) == "completed"
+
+
+def test_batch_refuses_to_overwrite_runs_with_other_settings(tmp_path):
+    import yaml
+    from experiments.runner import main
+    base = {"output_root": str(tmp_path), "experiment_name": "e", "conversations_per_round": 5}
+    old = RunConfig(**{**base, "condition_name": "c", "conversations_per_round": 2})
+    old.run_dir().mkdir(parents=True)
+    manifest = old.run_dir() / "run_manifest.json"
+    manifest.write_text(json.dumps({"status": "completed", "config": old.model_dump()}))
+    before = manifest.read_text()
+    path = tmp_path / "e.yaml"
+    path.write_text(yaml.safe_dump({"base": base, "conditions": [{"name": "c"}]}))
+    assert main(["--config", str(path)]) == 2
+    assert manifest.read_text() == before
+
+
+def test_speech_cut_off_mid_sentence_is_asked_again(scenario):
+    names = scenario.names
+    speech = {"private_note": "n", "move": "challenge", "addressed_to": names[1], "suspects_raised": []}
+    answers = [json.dumps({**speech, "utterance": u}) for u in ("You say the door was unlocked. But ", "Was it locked?")]
+
+    def transport(**kw):
+        return SimpleNamespace(usage=None, choices=[SimpleNamespace(
+            message=SimpleNamespace(content=answers.pop(0), reasoning_content="", model_extra={}),
+            finish_reason="stop", logprobs=None)])
+
+    from mystery.llm import LLMClient
+    from mystery.schemas import speech_schema
+    cfg = RunConfig()
+    out, _ = LLMClient(cfg.llm, seed=1, transport=transport).structured(
+        [{"role": "user", "content": "x"}], speech_schema(names[1:]), kind="speak", agent=names[0], thinking=False)
+    assert out.utterance == "Was it locked?" and not answers

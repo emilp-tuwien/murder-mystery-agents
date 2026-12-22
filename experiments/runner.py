@@ -5,6 +5,8 @@
     .venv/bin/python -m experiments.runner --config configs/pilot.yaml --analyze-only
 
 * Resumable: a run whose manifest says ``completed`` is skipped (use --rerun to force).
+  If a completed run was made with different game settings, the batch stops before running
+  anything: use a new experiment_name, or --rerun to overwrite.
   Runs left ``running`` by a crash, or ``interrupted``/``failed``, are run again.
 * ``--max-workers N`` runs N games at once (useful only if the LLM server has
   >= N slots). Replicates of both conditions are interleaved, so a partial
@@ -27,7 +29,28 @@ def _status(cfg: RunConfig) -> str:
     path = cfg.run_dir() / "run_manifest.json"
     if not path.exists():
         return "pending"
-    return json.loads(path.read_text(encoding="utf-8")).get("status", "unknown")
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    status = manifest.get("status", "unknown")
+    if status == "completed" and _config_drift(cfg, manifest):
+        return "config_changed"
+    return status
+
+
+# Fields that do not change what happens in a game. The judge runs afterwards and can be repeated alone.
+_NOT_GAME_SETTINGS = {"notes", "output_root", "judge"}
+
+
+def _config_drift(cfg: RunConfig, manifest: dict) -> List[str]:
+    """Game settings that differ between a finished run and the current config."""
+    if "config" not in manifest:
+        return ["config missing in manifest"]
+    try:
+        # Re-validating fills in fields added after the run with their defaults.
+        old = RunConfig.model_validate(manifest["config"]).model_dump()
+    except ValueError:
+        return ["stored config is not valid any more"]
+    new = cfg.model_dump()
+    return sorted(k for k in new if k not in _NOT_GAME_SETTINGS and old[k] != new[k])
 
 
 def _interleave(runs: List[RunConfig]) -> List[RunConfig]:
@@ -100,8 +123,15 @@ def main(argv=None) -> int:
     (exp_dir / "experiment_plan.json").write_text(json.dumps(plan, indent=2), encoding="utf-8")
     pending = [r for r in _interleave(runs) if args.rerun or _status(r) != "completed"]
     print(f"{exp_dir}: {len(runs)} planned, {len(runs) - len(pending)} completed, {len(pending)} to run")
+    drifted = [r for r in runs if _status(r) == "config_changed"]
+    for r in drifted:
+        manifest = json.loads((r.run_dir() / "run_manifest.json").read_text(encoding="utf-8"))
+        print(f"config changed since {r.run_id} was run: {', '.join(_config_drift(r, manifest))}", file=sys.stderr)
     if args.plan_only:
         return 0
+    if drifted and not args.rerun and not args.analyze_only:
+        print("nothing was run: use a new experiment_name, or --rerun to overwrite these runs", file=sys.stderr)
+        return 2
 
     if args.analyze_only:
         for r in runs:

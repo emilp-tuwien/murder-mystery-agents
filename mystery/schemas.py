@@ -2,9 +2,10 @@
 can never name a non-existent person and can never accuse itself."""
 from __future__ import annotations
 
+import re
 from typing import List, Literal, Optional, Type
 
-from pydantic import BaseModel, ConfigDict, Field, create_model
+from pydantic import BaseModel, ConfigDict, Field, create_model, field_validator
 
 SPEECH_MOVES = ("answer", "question", "accuse", "defend", "reason", "reveal", "challenge")
 PRIMARY_BASIS = ("motive", "means", "opportunity", "timeline", "alibi", "contradiction", "behavior", "mixed")
@@ -55,11 +56,26 @@ def expected_digit(probs, fallback: float) -> tuple[float, list]:
     return round(sum(i * p for i, p in enumerate(dist)), 3), dist
 
 
+_SENTENCE_END = re.compile(r"""[.?!…]["'”’)\]*]*\s*$""")
+
+
+def _complete_utterance(cls, value: str) -> str:
+    """Reject speech that stops mid-sentence, so ``LLMClient.structured`` asks again.
+
+    An unescaped double quote inside the utterance closes the JSON string early: the
+    output is valid JSON but half a sentence (v5.5 trial: "... You also say the door
+    might have been unlocked. But"). Empty speech is handled by the caller."""
+    if value.strip() and not _SENTENCE_END.search(value):
+        raise ValueError("utterance stops mid-sentence")
+    return value
+
+
 def speech_schema(others: List[str]) -> Type[BaseModel]:
     Name = _names(others)
     return create_model(
         "Speech",
         __base__=_Strict,
+        __validators__={"complete_utterance": field_validator("utterance")(classmethod(_complete_utterance))},
         private_note=(str, ...),
         move=(Literal[SPEECH_MOVES], ...),  # type: ignore[valid-type]
         addressed_to=(Optional[Name], ...),

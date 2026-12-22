@@ -96,6 +96,7 @@ def run_game(cfg: RunConfig, transport=None, console: bool = False) -> Path:
 
     ``console=True`` prints the game live to stdout (turns, bids, clues, votes).
     """
+    scenario = Scenario(cfg.scenario_path)  # before the cleanup: a broken path must not delete earlier results
     run_dir = cfg.run_dir()
     run_dir.mkdir(parents=True, exist_ok=True)
     # A (re-)run starts clean: game logs and any analysis of an earlier attempt are
@@ -105,7 +106,6 @@ def run_game(cfg: RunConfig, transport=None, console: bool = False) -> Path:
         (run_dir / stale).unlink(missing_ok=True)
     for table in run_dir.glob("*.csv"):
         table.unlink()
-    scenario = Scenario(cfg.scenario_path)
     manifest: Dict[str, Any] = {
         "run_id": cfg.run_id, "status": "running",
         "started_at": datetime.now(timezone.utc).isoformat(),
@@ -122,12 +122,13 @@ def run_game(cfg: RunConfig, transport=None, console: bool = False) -> Path:
         view = Console()
         events.listeners.append(view.on_event)
         llm.listeners.append(view.on_llm_call)
-    game = Game(cfg, scenario, llm, events)
-    events.emit("run_started", condition=cfg.condition_name, murderer_behavior_mode=cfg.murderer_behavior_mode,
-                murderer=scenario.murderer, suspects=scenario.names, title=scenario.data.get("title"), max_rounds=game.max_rounds,
-                conversations_per_round=cfg.conversations_per_round, seed=cfg.run_seed)
+    game = None
     start = time.monotonic()
     try:
+        game = Game(cfg, scenario, llm, events)
+        events.emit("run_started", condition=cfg.condition_name, murderer_behavior_mode=cfg.murderer_behavior_mode,
+                    murderer=scenario.murderer, suspects=scenario.names, title=scenario.data.get("title"),
+                    max_rounds=game.max_rounds, conversations_per_round=cfg.conversations_per_round, seed=cfg.run_seed)
         build_graph(game).invoke({"steps": 0}, {"recursion_limit": step_budget(game)})
         manifest["status"] = "completed"
     except KeyboardInterrupt:
@@ -136,10 +137,12 @@ def run_game(cfg: RunConfig, transport=None, console: bool = False) -> Path:
     except Exception as exc:
         manifest["status"] = "failed"
         manifest["error"] = "".join(traceback.format_exception(exc))[-4000:]
+        if game is None:  # broken setup, not a failed game: record it, then let the caller see it
+            raise
     finally:
         manifest["finished_at"] = datetime.now(timezone.utc).isoformat()
         manifest["wallclock_s"] = round(time.monotonic() - start, 1)
-        manifest["verdict"] = game.verdict
+        manifest["verdict"] = game.verdict if game else None
         manifest["llm"] = llm_totals(run_dir / "llm_calls.jsonl")
         events.emit("run_finished", status=manifest["status"], wallclock_s=manifest["wallclock_s"])
         _write_json(run_dir / "run_manifest.json", manifest)
