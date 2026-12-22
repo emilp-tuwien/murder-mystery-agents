@@ -95,18 +95,24 @@ def two_proportions(k1: int, n1: int, k2: int, n2: int) -> Dict:
             "fisher_p": p}
 
 
-def mde_two_proportions(n_per_group: int, p_control: float, alpha: float = 0.05, power: float = 0.8) -> Optional[float]:
-    """Smallest absolute difference |p1 - p_control| detectable (two-sided, arcsine approximation)."""
+def mde_two_proportions(n_per_group: int, p_control: float, alpha: float = 0.05, power: float = 0.8,
+                        direction: str = "increase") -> Optional[float]:
+    """Smallest absolute increase (or decrease) from p_control that is detectable (two-sided test,
+    arcsine approximation); None if no rate in [0, 1] is far enough away."""
     if n_per_group <= 0:
         return None
     h = (sps.norm.ppf(1 - alpha / 2) + sps.norm.ppf(power)) * math.sqrt(2 / n_per_group)
-    phi = 2 * math.asin(math.sqrt(p_control))
-    out = []
-    for sign in (1, -1):
-        phi2 = phi + sign * h
-        if 0 <= phi2 <= math.pi:
-            out.append(abs(math.sin(phi2 / 2) ** 2 - p_control))
-    return min(out) if out else None
+    phi2 = 2 * math.asin(math.sqrt(p_control)) + (h if direction == "increase" else -h)
+    return abs(math.sin(phi2 / 2) ** 2 - p_control) if 0 <= phi2 <= math.pi else None
+
+
+def mcnemar_exact(a: Sequence[bool], b: Sequence[bool]) -> Dict:
+    """Paired yes/no outcomes of the same runs: exact McNemar test on the discordant pairs."""
+    only_a = sum(1 for x, y in zip(a, b) if x and not y)
+    only_b = sum(1 for x, y in zip(a, b) if y and not x)
+    n = only_a + only_b
+    return {"n": len(a), "only_first": only_a, "only_second": only_b,
+            "p": float(sps.binomtest(only_a, n, 0.5).pvalue) if n else 1.0}
 
 
 # ── continuous / counts ─────────────────────────────────────────────────
@@ -207,6 +213,12 @@ def count_glm(counts: Sequence[int], exposure: Sequence[float], treated: Sequenc
     y, e, x = y[ok], e[ok], x[ok]
     if len(y) < 4 or y.sum() == 0 or len(set(x)) < 2:
         return {"n": int(len(y))}
+    if y[x == 1].sum() == 0 or y[x == 0].sum() == 0:
+        # A label that never occurs in one arm has no finite rate ratio (the estimate runs to
+        # 0 or infinity). Report a rank test on the per-run rates instead.
+        return {"model": "Mann-Whitney (zero in one arm)", "n": int(len(y)), "irr": None, "irr_ci95": [None, None],
+                "count_treated": int(y[x == 1].sum()), "count_control": int(y[x == 0].sum()),
+                "p": mann_whitney((y / e)[x == 1], (y / e)[x == 0])["p"]}
     X = sm.add_constant(x)
     offset = np.log(e)
     fits = (("negative_binomial", lambda: sm.NegativeBinomial(y, X, offset=offset).fit(disp=0)),
@@ -219,7 +231,7 @@ def count_glm(counts: Sequence[int], exposure: Sequence[float], treated: Sequenc
         except Exception:
             continue
         coef, se, p = fit.params[1], fit.bse[1], fit.pvalues[1]
-        if np.isfinite(coef) and np.isfinite(se):
+        if np.isfinite(coef) and np.isfinite(se) and abs(coef) + Z95 * se < 700:  # exp() overflows above ~709
             return {"model": name, "n": int(len(y)), "irr": float(math.exp(coef)),
                     "irr_ci95": [float(math.exp(coef - Z95 * se)), float(math.exp(coef + Z95 * se))], "p": float(p)}
     return {"n": int(len(y)), "error": "model did not converge"}

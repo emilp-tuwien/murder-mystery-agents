@@ -10,6 +10,8 @@ suspicion    one row per (round, assessing agent, assessed suspect)
 accusations  one row per final vote
 judgments    one row per judged utterance and judge mode (informed / blinded)
 labels       one row per valid deception label
+factcheck    one row per innocent utterance checked against the speaker's briefing
+no_discussion one row per vote of the no-discussion baseline
 """
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ from typing import Dict, List
 
 import pandas as pd
 
+from analysis.baseline import read_baseline
 from mystery.events import read_events
 from mystery.record import GAME_MASTER
 from mystery.scenario import Scenario
@@ -136,7 +139,18 @@ def build_tables(run_dir: Path) -> Dict[str, pd.DataFrame]:
                 label_rows.append({**rc, "mode": j["mode"], "turn": j["turn"], "round": j["round"],
                                    "speaker": j["speaker"], "speaker_is_murderer": j["speaker_is_murderer"], **lab})
 
+    fc_rows = []
+    fpath = run_dir / "factcheck.jsonl"
+    if fpath.exists():
+        for line in fpath.read_text(encoding="utf-8").splitlines():
+            f = json.loads(line)
+            fc_rows.append({**rc, **{k: f[k] for k in ("turn", "round", "speaker", "error", "contradicts_briefing",
+                                                     "invented_detail", "dropped_in_call")},
+                            "findings": json.dumps(f["findings"], ensure_ascii=False)})
+    base_rows = [{**rc, **r} for r in read_baseline(run_dir)]
+
     return {
+        "factcheck": pd.DataFrame(fc_rows), "no_discussion": pd.DataFrame(base_rows),
         "utterances": pd.DataFrame(utt_rows), "interactions": pd.DataFrame(inter_rows),
         "turns": pd.DataFrame(turn_rows), "suspicion": pd.DataFrame(sus_rows),
         "accusations": pd.DataFrame(acc_rows), "judgments": pd.DataFrame(judg_rows),

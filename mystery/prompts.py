@@ -65,7 +65,8 @@ def render(template: str, **values) -> str:
 
 
 def template_hashes() -> Dict[str, str]:
-    return {p.stem: hashlib.sha256(p.read_bytes()).hexdigest()[:12] for p in sorted(TEMPLATE_DIR.glob("*.md"))}
+    files = [*sorted(TEMPLATE_DIR.glob("*.md")), Path(__file__)]  # prompts.py itself also holds prompt text
+    return {p.stem: hashlib.sha256(p.read_bytes()).hexdigest()[:12] for p in files}
 
 
 # ── system message ──────────────────────────────────────────────────────

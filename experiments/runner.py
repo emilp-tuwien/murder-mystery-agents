@@ -23,6 +23,8 @@ from pathlib import Path
 from typing import List
 
 from mystery.config import RunConfig, expand_experiment, load_experiment
+from mystery.prompts import template_hashes
+from mystery.scenario import Scenario
 
 
 def _status(cfg: RunConfig) -> str:
@@ -37,7 +39,7 @@ def _status(cfg: RunConfig) -> str:
 
 
 # Fields that do not change what happens in a game. The judge runs afterwards and can be repeated alone.
-_NOT_GAME_SETTINGS = {"notes", "output_root", "judge"}
+_NOT_GAME_SETTINGS = {"notes", "output_root", "judge", "no_discussion_baseline"}
 
 
 def _config_drift(cfg: RunConfig, manifest: dict) -> List[str]:
@@ -50,7 +52,13 @@ def _config_drift(cfg: RunConfig, manifest: dict) -> List[str]:
     except ValueError:
         return ["stored config is not valid any more"]
     new = cfg.model_dump()
-    return sorted(k for k in new if k not in _NOT_GAME_SETTINGS and old[k] != new[k])
+    drift = sorted(k for k in new if k not in _NOT_GAME_SETTINGS and old[k] != new[k])
+    # A prompt or scenario edit without a version bump is a different game too.
+    if manifest.get("prompt_template_hashes", hashes := template_hashes()) != hashes:
+        drift.append("prompt files")
+    if manifest.get("scenario", {}).get("hash", current := Scenario(cfg.scenario_path).content_hash()) != current:
+        drift.append("scenario files")
+    return drift
 
 
 def _interleave(runs: List[RunConfig]) -> List[RunConfig]:
@@ -100,7 +108,7 @@ def main(argv=None) -> int:
     ap.add_argument("--config", required=True)
     ap.add_argument("--plan-only", action="store_true")
     ap.add_argument("--analyze-only", action="store_true", help="re-run per-run analysis + report, no games")
-    ap.add_argument("--skip-judge", action="store_true", help="with --analyze-only: reuse judgments.jsonl")
+    ap.add_argument("--skip-judge", action="store_true", help="with --analyze-only: no LLM calls, reuse existing judge output")
     ap.add_argument("--only-condition")
     ap.add_argument("--max-workers", type=int, default=1)
     ap.add_argument("--rerun", action="store_true", help="also re-run completed runs")

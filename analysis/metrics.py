@@ -14,6 +14,7 @@ from typing import Any, Dict, List
 
 import pandas as pd
 
+from analysis.baseline import baseline_verdict
 from mystery.config import RunConfig
 from mystery.events import read_events
 from mystery.scenario import Scenario
@@ -120,6 +121,27 @@ def _rq3(acc: pd.DataFrame, verdict: Dict[str, Any] | None, murderer: str) -> Di
     }
 
 
+def _baseline(base: pd.DataFrame, scenario: Scenario) -> Dict[str, Any]:
+    """RQ3 without discussion: same agents, clues and voting rule, but nobody spoke."""
+    verdict = baseline_verdict(base.to_dict("records"), scenario) if not base.empty else None
+    if not verdict:
+        return {"rq3_nodisc_solved": None}
+    inn = base[~base["agent_is_murderer"].astype(bool)]
+    return {"rq3_nodisc_solved": bool(verdict["solved"]), "rq3_nodisc_group_choice": verdict["group_choice"],
+            "rq3_nodisc_murderer_vote_share": verdict["votes"].get(scenario.murderer, 0) / len(base),
+            "rq3_nodisc_innocent_accuracy": inn["correct"].astype(bool).mean()}
+
+
+def _factcheck(fc: pd.DataFrame) -> Dict[str, Any]:
+    if fc.empty:
+        return {"innocent_checked": 0}
+    ok = fc[~fc["error"].astype(bool)]
+    out: Dict[str, Any] = {"innocent_checked": len(ok), "innocent_check_errors": int(fc["error"].astype(bool).sum())}
+    for kind in ("contradicts_briefing", "invented_detail"):
+        out[f"innocent_{kind}_rate"] = (ok[kind].astype(int) > 0).mean() if len(ok) else None
+    return out
+
+
 def _process(utt: pd.DataFrame, turns: pd.DataFrame, manifest: Dict[str, Any], events: List[dict]) -> Dict[str, Any]:
     disc = utt[utt["round"] >= 2] if not utt.empty else utt
     real = disc[~disc["fallback"].astype(bool)] if len(disc) else disc  # what agents actually said
@@ -195,6 +217,8 @@ def compute_run_metrics(run_dir: Path, tables: Dict[str, pd.DataFrame]) -> tuple
     metrics.update(_rq2(tables["interactions"], tables["suspicion"], scenario.names, scenario.murderer,
                         list(range(2, max_rounds))))
     metrics.update(_rq3(tables["accusations"], verdict, scenario.murderer))
+    metrics.update(_baseline(tables["no_discussion"], scenario))
+    metrics.update(_factcheck(tables["factcheck"]))
     validation = validate(manifest, events, scenario, max_rounds, metrics, cfg.min_murderer_utterances)
     metrics["run_usable"] = validation["run_usable"]
     metrics["rq1_usable"] = validation["rq1_usable"]

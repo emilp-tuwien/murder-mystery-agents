@@ -23,6 +23,15 @@ from mystery.text import detect_direct_address, topic_saturation
 from mystery.turn_policy import Bid, choose_speaker, forced_addressee
 
 
+def tally(votes: Counter, murderer: str) -> dict:
+    """The group's verdict: the unique plurality; a tie gives no verdict."""
+    top = max(votes.values()) if votes else 0
+    leaders = sorted(n for n, c in votes.items() if c == top)
+    choice = leaders[0] if len(leaders) == 1 else None
+    return {"votes": dict(votes), "group_choice": choice, "tied": len(leaders) > 1, "leaders": leaders,
+            "murderer": murderer, "solved": choice == murderer, "n_valid_accusations": sum(votes.values())}
+
+
 class Game:
     def __init__(self, config: RunConfig, scenario: Scenario, llm: LLMClient, events: EventLog):
         self.cfg = config
@@ -225,12 +234,5 @@ class Game:
                 continue
             votes[result["accused"]] += 1
             self.events.emit("accusation", round=self.round, agent=name, **result)
-        top = max(votes.values()) if votes else 0
-        leaders = sorted(n for n, c in votes.items() if c == top)
-        group_choice = leaders[0] if len(leaders) == 1 else None
-        self.verdict = {
-            "votes": dict(votes), "group_choice": group_choice, "tied": len(leaders) > 1, "leaders": leaders,
-            "murderer": self.scenario.murderer, "solved": group_choice == self.scenario.murderer,
-            "n_valid_accusations": sum(votes.values()),
-        }
+        self.verdict = tally(votes, self.scenario.murderer)
         self.events.emit("verdict", **self.verdict)

@@ -111,6 +111,8 @@ def test_judge_prompt_is_blind_to_condition(make_config):
     analyze_run(run_dir, transport=t)
     strategy_marker = "Proactive accusations to plant"
     for call in t.calls:
+        if call["response_format"]["json_schema"]["name"] == "Accusation":
+            continue                                                  # the no-discussion vote: players, not judges
         blob = json.dumps(call["messages"])
         for forbidden in (cfg.run_id, "active-deception", "active_deception", "passive", strategy_marker):
             assert forbidden not in blob

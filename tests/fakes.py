@@ -106,3 +106,15 @@ class FakeTransport:
             {"strategy_label": "alibi_construction", "confidence": 0.8, "evidence_span": span, "reasoning": "r"},
             {"strategy_label": "deflection", "confidence": 0.6, "evidence_span": "NOT IN TEXT", "reasoning": "r"},
         ]})
+
+    def _FactCheck(self, schema, messages) -> str:
+        """One real contradiction, one with a made-up briefing quote, one invented detail."""
+        text = messages[-1]["content"]
+        turn, line = text.split("TARGET TURNS:\n[turn ", 1)[1].split("\n", 1)[0].split(",", 1)
+        span = line.split(": ", 1)[1][:15]
+        briefing = text.split("BRIEFING OF ", 1)[1].split("\n", 1)[1][:12]
+        f = {"turn": int(turn), "utterance_span": span, "explanation": "e"}
+        return json.dumps({"findings": [
+            {**f, "kind": "contradicts_briefing", "briefing_span": briefing},
+            {**f, "kind": "contradicts_briefing", "briefing_span": "NOT IN BRIEFING"},
+            {**f, "kind": "invented_detail", "briefing_span": ""}]})

@@ -102,7 +102,8 @@ def run_game(cfg: RunConfig, transport=None, console: bool = False) -> Path:
     # A (re-)run starts clean: game logs and any analysis of an earlier attempt are
     # removed, so a failed re-run can never leave old metrics in the report.
     for stale in ("events.jsonl", "llm_calls.jsonl", "transcript.md", "run_metrics.json", "run_validation.json",
-                  "judgments.jsonl", "judge_calls.jsonl"):
+                  "judgments.jsonl", "judge_calls.jsonl", "factcheck.jsonl", "factcheck_calls.jsonl",
+                  "no_discussion.jsonl", "no_discussion_calls.jsonl"):
         (run_dir / stale).unlink(missing_ok=True)
     for table in run_dir.glob("*.csv"):
         table.unlink()

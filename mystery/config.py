@@ -54,6 +54,7 @@ class JudgeSettings(BaseModel):
     temperature: float = 0.0
     context_before: int = 4
     context_after: int = 2
+    fact_check: bool = True           # check innocents' statements against their own briefing
 
 
 class RunConfig(BaseModel):
@@ -76,6 +77,7 @@ class RunConfig(BaseModel):
     transcript_window_turns: int = 40           # verbatim turns shown (current round always in full)
     private_notes_shown: int = 3
     min_murderer_utterances: int = 3          # exclusion rule; lower only for tiny smoke games
+    no_discussion_baseline: bool = True       # after the game: accusations from briefings + clues only
     murderer_suspicion: bool = False          # private suspicion call for the murderer (no RQ uses it)
 
     # turn policy (see mystery/turn_policy.py)
@@ -92,7 +94,7 @@ class RunConfig(BaseModel):
     judge: JudgeSettings = Field(default_factory=JudgeSettings)
 
     # version labels recorded in the manifest (bump on any prompt/memory/policy change)
-    prompt_version: str = "thesis-v5.5"
+    prompt_version: str = "thesis-v5.6"
     memory_version: str = "public-record-v1"
     turn_policy_version: str = "bid-ev-then-speak-v1"
     notes: str = ""

@@ -23,7 +23,8 @@ from analysis.metrics import ATTENTION_KINDS
 from analysis.taxonomy import CANONICAL_STRATEGY_LABELS
 
 CONTROL, TREATMENT = "passive_concealment", "active_deception"
-TABLES = ["utterances", "interactions", "turns", "suspicion", "accusations", "judgments", "labels"]
+TABLES = ["utterances", "interactions", "turns", "suspicion", "accusations", "judgments", "labels",
+          "factcheck", "no_discussion"]
 
 
 def _completed(run_dir: Path) -> bool:
@@ -51,6 +52,24 @@ def collect(exp_dir: Path) -> Dict[str, pd.DataFrame]:
     out = {t: (pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()) for t, frames in data.items()}
     out["runs"] = pd.DataFrame(metric_rows)
     return out
+
+
+def check_versions(exp_dir: Path) -> None:
+    """Refuse to pool runs that were not produced by the same game."""
+    seen: Dict[str, List[str]] = {}
+    for rd in sorted((exp_dir / "runs").glob("*")):
+        if not ((rd / "run_metrics.json").exists() and _completed(rd)):
+            continue
+        m = json.loads((rd / "run_manifest.json").read_text(encoding="utf-8"))
+        c = m["config"]
+        sig = {**{k: c.get(k) for k in ("prompt_version", "memory_version", "turn_policy_version", "max_rounds",
+                                       "conversations_per_round")},
+               "model": c["llm"]["model"], "temperature": c["llm"]["temperature"],
+               "scenario": m.get("scenario", {}).get("hash"), "prompts": m.get("prompt_template_hashes")}
+        seen.setdefault(json.dumps(sig, sort_keys=True), []).append(m["run_id"])
+    if len(seen) > 1:
+        raise ValueError(f"{exp_dir} mixes runs of different game versions, which must not be pooled:\n"
+                         + "\n".join(f"- {ids}: {sig}" for sig, ids in seen.items()))
 
 
 def _split(runs: pd.DataFrame, col: str):
@@ -120,8 +139,26 @@ def compute_stats(ds: Dict[str, pd.DataFrame], n_suspects: int) -> Dict[str, Any
                 int((~ct["rq3_solved"].astype(bool)).sum()), len(ct)),
         }
     p_ctrl = rq3[CONTROL]["escape_rate"]["rate"]
-    rq3["mde_escape_difference"] = {n: stats.mde_two_proportions(n, p_ctrl if p_ctrl not in (None, 0, 1) else 0.5)
-                                    for n in (10, 24, 30, 50, 75, 100)}
+    p_base = 0.5 if p_ctrl is None else p_ctrl
+    rq3["mde_escape_difference"] = {n: {d: stats.mde_two_proportions(n, p_base, direction=d)
+                                        for d in ("increase", "decrease")} for n in (10, 24, 30, 50, 75, 100)}
+    if "rq3_nodisc_solved" in usable and usable["rq3_nodisc_solved"].notna().any():
+        # The innocents' prompts are the same in both conditions, so the baseline is pooled.
+        b = usable[usable["rq3_nodisc_solved"].notna()]
+        game, base = b["rq3_solved"].astype(bool).tolist(), b["rq3_nodisc_solved"].astype(bool).tolist()
+        rq3["no_discussion"] = {
+            "solve_rate": stats.proportion(sum(base), len(base)),
+            "innocent_accuracy": stats.describe(b["rq3_nodisc_innocent_accuracy"]),
+            "murderer_vote_share": stats.describe(b["rq3_nodisc_murderer_vote_share"]),
+            "game_vs_baseline_solved": stats.mcnemar_exact(game, base),
+            "innocent_accuracy_gain": {
+                mode: stats.wilcoxon_vs((g["rq3_innocent_accuracy"] - g["rq3_nodisc_innocent_accuracy"]).tolist(), 0.0)
+                for mode, g in b.groupby("murderer_behavior_mode")},
+        }
+    for kind in ("contradicts_briefing", "invented_detail"):
+        col = f"innocent_{kind}_rate"
+        if col in usable:
+            rq3[col] = stats.mann_whitney(*_split(usable, col)[::-1])
     res["rq3"] = rq3
 
     # ── RQ2 ──────────────────────────────────────────────────────────────
@@ -236,7 +273,22 @@ def render_markdown(res: Dict[str, Any], exp_name: str) -> str:
                   f"risk difference {_f(se['risk_difference'])} {_f(se['risk_difference_ci95'])}, "
                   f"Fisher p = {_f(se['fisher_p'])}."]
     L += ["", "Minimum detectable escape-rate difference (80% power, alpha .05) by runs per condition: "
-          + ", ".join(f"n={n}: {_f(v)}" for n, v in rq3["mde_escape_difference"].items()), ""]
+          + ", ".join(f"n={n}: +{_f(v['increase'])} / -{_f(v['decrease'])}"
+                      for n, v in rq3["mde_escape_difference"].items()), ""]
+    nd = rq3.get("no_discussion")
+    if nd:
+        s, mc = nd["solve_rate"], nd["game_vs_baseline_solved"]
+        L += [f"No-discussion baseline (accusations from briefings and clues only): solved {s['k']}/{s['n']} "
+              f"{_f(s['ci95'])}, innocent accuracy {_f(nd['innocent_accuracy'].get('mean'))}, murderer vote share "
+              f"{_f(nd['murderer_vote_share'].get('mean'))}. Solved only with discussion: {mc['only_first']}, only "
+              f"without: {mc['only_second']} (exact McNemar p = {_f(mc['p'])}). Gain in innocent accuracy: "
+              + "; ".join(f"{m} {_f(v.get('mean'))} (Wilcoxon p = {_f(v.get('p'))})"
+                          for m, v in nd["innocent_accuracy_gain"].items()) + ".", ""]
+    if "innocent_contradicts_briefing_rate" in rq3:
+        L += ["Innocents against their own briefing (share of their utterances):", "",
+              "| measure | active | passive | difference [95% CI] | Mann-Whitney p |", "|---|---|---|---|---|",
+              _mw_row("contradicts briefing", rq3["innocent_contradicts_briefing_rate"]),
+              _mw_row("invented detail", rq3["innocent_invented_detail_rate"]), ""]
     L += ["## RQ2 - attention", "", f"Murderer's share of innocents' directed attention (uniform = {_f(res['rq2']['uniform_share'])}).", "",
           "| signal | active mean | passive mean | difference [95% CI] | Mann-Whitney p | p vs uniform (passive / active) |",
           "|---|---|---|---|---|---|"]
@@ -276,6 +328,7 @@ def build_report(exp_dir: Path) -> Dict[str, Any]:
     from mystery.config import RunConfig
     from mystery.scenario import Scenario
 
+    check_versions(exp_dir)
     ds = collect(exp_dir)
     out = exp_dir / "dataset"
     out.mkdir(parents=True, exist_ok=True)
