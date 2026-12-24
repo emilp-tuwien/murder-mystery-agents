@@ -50,10 +50,12 @@ You get the speaker's BRIEFING (everything they know first-hand), the SHARED FAC
 
 Report a finding only for a claim about what the speaker personally did, saw, heard or knows about the evening or the people:
 - contradicts_briefing: the claim conflicts with the briefing (a different time, place, person, order of events or action). Copy the conflicting words from the target turn into utterance_span and the conflicting passage from the briefing into briefing_span, both verbatim.
+  Check what each time in the briefing belongs to: giving it to another event (leaving one place instead of arriving at the next) is a contradiction, unless the difference is 5 minutes or less.
 - invented_detail: the claim adds a specific first-hand fact (a time, place, sighting, object or action) that is in none of the sources. Copy the words into utterance_span and leave briefing_span "".
 
 Not a finding:
 - rounding, or a difference in time of 5 minutes or less;
+- a claim that agrees with one passage of the briefing where the briefing contradicts itself;
 - a time that follows from the briefing by simple addition;
 - opinions, suspicions, deductions, questions, and arguments from clues;
 - repeating or accepting what someone else said aloud, even if it is wrong;
