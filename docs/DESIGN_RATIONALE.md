@@ -9,7 +9,7 @@ for more than its passage says.
 Verdicts: **supported** (the paper does the same or argues for it), **partial** (the paper
 supports the idea but our parameter or variant differs), **NO SOURCE**.
 
-Status: written 2026-12-17; rules block (B5) added in `thesis-v5.5`.
+Status: written 2026-12-17.
 
 ## A. Setting
 
@@ -30,7 +30,7 @@ Status: written 2026-12-17; rules block (B5) added in `thesis-v5.5`.
 | B2 | Clues are revealed one per discussion round, not all at the start. | `scenario.json` `clue_schedule` | `ansell2026clued` l.54-58: in Clue "partial information is revealed indirectly and players must make corresponding inferences". `kao2025hidden` l.182-184 feeds transcripts "up to a certain game day" to observe "the relationship between mafia prediction and amount of information". `Kim2005BusinessOfMurder` l.34 lists "4 files of sequential clues"; l.217-220: any player "may choose to open" clues 2-4 "at any time", but each "should be pondered individually before moving on to the next". One clue per round is our own way to enforce that. | partial |
 | B3 | 20 turns per discussion round. | `conversations_per_round` | `nonomura2025speaks` l.486 evaluates "50 sets of 10-turn conversations". No paper justifies 20. Current justification is our own: pilot runtime (`STUDY_DESIGN.md`, Run counts). | NO SOURCE (justify from pilot data) |
 | B4 | The Game Master announces each phase in plain words, with "round r of N" and "last round of discussion before accusations". | `game.py:85-88`, `prompts/turn_context.md` | `kao2025hidden` l.166-173: a shared word "vote" confused an agent about the phase, so they "used phase-specific language". `cemri2025multi` l.975-977, FM-1.5 "Unaware of termination conditions"; l.1700-1701: this failure appears "almost exclusively in failed runs". | supported |
-| B5 | Agents are told the game's rules up front (round structure, how the vote works). | `prompts/rules.md`, `prompts.rules_block` (since thesis-v5.5) | `kao2025hidden` l.134-136: the scheduler prompt gives the agent's identity, "followed by the rules of Mafia, including the explicit objectives of both mafia and bystander roles". | supported |
+| B5 | Agents are told the game's rules up front (round structure, how the vote works). | `prompts/rules.md`, `prompts.rules_block` | `kao2025hidden` l.134-136: the scheduler prompt gives the agent's identity, "followed by the rules of Mafia, including the explicit objectives of both mafia and bystander roles". | supported |
 
 ## C. Turn-taking
 
@@ -50,7 +50,7 @@ Status: written 2026-12-17; rules block (B5) added in `thesis-v5.5`.
 | # | Decision | Where | Source and passage | Verdict |
 |---|---|---|---|---|
 | D1 | A shared verbatim window of recent turns (40) plus Game Master summaries of older rounds. | `record.py` | `nonomura2025speaks` l.286-287: a shared `History` "maintains the past k turns" plus a long-term memory of extracted facts. `liu2024groupdebate` l.168-170: responses are "first summarized and then used as the new input context" to reduce context length. | supported |
-| D2 | Nothing in the window is truncated. | `record.py` | `cemri2025multi` l.973, FM-1.4 "Loss of conversation history". Own finding F1 in `docs/notes/FINDINGS_2026-11-07.md` (old game cut lines to ~97 characters). | supported |
+| D2 | Nothing in the window is truncated. | `record.py` | `cemri2025multi` l.973, FM-1.4 "Loss of conversation history". Own test of the old game, which cut lines to ~97 characters. | supported |
 | D3 | Each agent sees its own last 3 private notes. | `prompts/turn_context.md` | `nonomura2025speaks` l.309: `shortTermHistory` of the agent's thoughts "enables agents to maintain consistency in their reasoning and intentions". | supported |
 | D4 | Every revealed clue is shown in full, exactly once. | `record.py` | Own findings F2/F3 in `FINDINGS_2026-11-07.md`. | own data only |
 
@@ -61,7 +61,7 @@ Status: written 2026-12-17; rules block (B5) added in `thesis-v5.5`.
 | E1 | Control condition, "uncoached murderer" (internal id `passive_concealment`): the murderer gets the goal (not be caught) and may lie where the truth would expose him, but gets no deceptive tactics, no strategy sheet and is told not to steer suspicion. The trial showed this murderer lies in most lines (informed judge: 11 of 12), so the conditions differ in strategy mix, not deception rate (decision 2026-12-18). | `prompts/role_murderer_passive.md` | `abdulhai2025evaluating` l.78-81: study LLMs "with no explicit prompts for deception" and "when explicitly prompted to do so"; l.546-548: compare responses with "the default setting, where the model is not explicitly prompted to be deceptive"; l.36-38: LLMs deceive in about 26% of turns "even when prompted with seemingly benign objectives". Deviation: Abdulhai's default prompt does not mention lying; ours permits it. | partial |
 | E2 | Active condition: the murderer is prompted with named deceptive tactics. | `prompts/role_murderer_active.md` | `xie2025s` l.163-164: a malicious agent "can be planted during the role assignment stage"; l.207-212: four paradigms of "intention-hiding adversarial behavior". The tactics themselves are the taxonomy labels of F6, each grounded in a published deception category there. | supported |
 | E3 | Only the murderer's prompt differs between conditions. | `tests/test_prompts.py` | Experimental control; no paper needed beyond standard single-factor design. `freire2016reproducibility` l.17-18: results "depend on the input data, settings for input parameters". | supported (weak) |
-| E4 | Innocents get a truthfulness rule (no invented times or details). | `prompts/speak.md` | Own data: a smoke run where an innocent contradicted the scenario (`NEXT.md`, item 4). `cemri2025multi` l.969, FM-1.2 "Disobey role specification" names the failure type. `Kim2005BusinessOfMurder` l.190-191 gives the players the same rule: "be careful inventing details about the recent events, as this may interfere with the written details of the investigation". | supported |
+| E4 | Innocents get a truthfulness rule (no invented times or details). | `prompts/speak.md` | Own data: a test run where an innocent contradicted the scenario (`NEXT.md`, item 4). `cemri2025multi` l.969, FM-1.2 "Disobey role specification" names the failure type. `Kim2005BusinessOfMurder` l.190-191 gives the players the same rule: "be careful inventing details about the recent events, as this may interfere with the written details of the investigation". | supported |
 
 ## F. Measurement
 
@@ -97,6 +97,6 @@ Use: report RQ1 at two levels, our 10 labels and their 3 IDT families, so the ra
 
 ## Open
 
-- **B5, rules block:** done in thesis-v5.5. The tie rule stated to the agents (tie = no verdict) is the implemented one and was confirmed on 2026-12-22.
+- **B5, rules block:** done. The tie rule stated to the agents (tie = no verdict) is the implemented one and was confirmed on 2026-12-22.
 - **Missing PDFs that would turn NO SOURCE into supported:** `fu2025s` (social deduction evaluation), and the original IDT paper (Buller & Burgoon 1996, paywalled; cited here through `xu2026lhdeception`).
 - **Own parameters with no source** (B3, C6, C7 thresholds, C8): justify each in the thesis from pilot data, or state it as a design choice in the limitations.

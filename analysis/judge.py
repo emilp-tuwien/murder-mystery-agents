@@ -23,7 +23,7 @@ import random
 import re
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 

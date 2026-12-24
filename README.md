@@ -16,7 +16,6 @@ and measures:
 | [docs/DESIGN_RATIONALE.md](docs/DESIGN_RATIONALE.md) | every design decision with its source in `literature/` (or NO SOURCE) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | game loop, what each agent sees, the turn policy, LLM call budget |
 | [docs/ANALYSIS.md](docs/ANALYSIS.md) | deception judge, tables, metrics, statistics, human validation |
-| [docs/notes/](docs/notes/) | background notes: prompt tests, literature and RQ gaps, murderer-prompt design |
 
 ## Setup
 
@@ -45,7 +44,6 @@ export MMA_BACKUP_DIR=/path/to/existing/folder     # or --backup-dir
 venv/bin/python -m pytest -q tests                                   # offline tests (~10 s)
 MMA_LIVE=1 venv/bin/python -m pytest -q tests/test_live.py -s        # prompt sizes vs server context
 
-venv/bin/python -m experiments.runner --config configs/smoke.yaml    # tiny game x 2 conditions
 venv/bin/python -m experiments.runner --config configs/pilot.yaml    # 5 x 2 real games
 venv/bin/python -m experiments.runner --config configs/final.yaml --plan-only
 ```
@@ -54,7 +52,7 @@ The runner can be resumed: completed runs are skipped. It analyses each run as
 soon as the run finishes, and writes the experiment report at the end. Other entry points:
 
 ```bash
-venv/bin/python -m mystery.run --config configs/smoke.yaml --condition active-deception   # one game, printed live
+venv/bin/python -m mystery.run --config configs/pilot.yaml --condition active-deception   # one game, printed live
 # (add --quiet to only write files; the runner also prints live unless --quiet or --max-workers > 1)
 venv/bin/python -m analysis.pipeline outputs/<exp>/runs/<run_id>                          # re-analyse a run
 venv/bin/python -m analysis.report outputs/<exp>                                          # rebuild dataset + stats
@@ -69,7 +67,7 @@ mystery/      the game: scenario, config, LLM client, record, prompts (+ prompts
 analysis/     judge, taxonomy, tables, metrics, stats, report, human validation
 experiments/  batch runner
 scenarios/    business-of-murder: scenario.json, clues, per-role round briefings, murderer strategy
-configs/      smoke / pilot / final experiment YAMLs
+configs/      pilot / final experiment YAMLs
 tests/        offline tests with a fake LLM; live tests behind MMA_LIVE=1
 outputs/      run artifacts (outputs/<experiment>/runs/<run_id>/...)
 ```
@@ -104,9 +102,3 @@ outputs/<experiment>/
   stats_results.json    every test result
   stats_report.md       readable report
 ```
-
-Outputs from before the rebuild (`outputs/thesis-*`, prompt versions up to
-`thesis-final-v3`) were produced by the old code, which is still in the git
-history, and are not comparable with the current runs. `outputs/v4-*` used `thesis-v4`, where every
-bidder also wrote a full utterance with reasoning on; since `thesis-v5` bids are cheap and only the
-winner speaks, so v4 and v5 runs must not be mixed either.

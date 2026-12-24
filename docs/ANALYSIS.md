@@ -71,7 +71,7 @@ scenario files, model, model file, sampling settings or game length.
 |---|---|
 | `utterances` | utterance: text, length, move, declared and regex addressee, suspects raised, question and disfluency counts, selection rule |
 | `interactions` | utterance × target with any signal: addressed, question, suspicion_raised, accusation, challenge, mentioned |
-| `turns` | turn: selection rule, number of bidders, highest bid, saturation, murderer's bid (bids are expected values since thesis-v5.4) |
+| `turns` | turn: selection rule, number of bidders, highest bid, saturation, murderer's bid (bids are expected values) |
 | `suspicion` | round × assessing agent × suspect: score, confidence, rank, top suspect |
 | `accusations` | vote: accused, correct, confidence, basis, whether it matches the voter's last private top suspect |
 | `judgments`, `labels` | judged utterance (per pass), and valid label |

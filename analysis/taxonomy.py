@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Dict, List
+from dataclasses import dataclass
+from typing import List
 
 
 @dataclass(frozen=True)
@@ -151,5 +151,4 @@ TAXONOMY: List[DeceptionStrategy] = [
     ),
 ]
 
-TAXONOMY_BY_LABEL: Dict[str, DeceptionStrategy] = {s.label: s for s in TAXONOMY}
 CANONICAL_STRATEGY_LABELS: List[str] = [s.label for s in TAXONOMY]

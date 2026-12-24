@@ -7,7 +7,7 @@
       llm_prompts.jsonl.gz  the full text of every request
       transcript.md       human-readable transcript
 
-Usage:  venv/bin/python -m mystery.run --config configs/smoke.yaml [--condition NAME] [--replicate 1] [--quiet]
+Usage:  venv/bin/python -m mystery.run --config configs/pilot.yaml [--condition NAME] [--replicate 1] [--quiet]
 """
 from __future__ import annotations
 

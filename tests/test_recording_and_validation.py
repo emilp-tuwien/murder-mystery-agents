@@ -1,4 +1,4 @@
-"""Recording, checks, backup, seeds, human validation and test correction added before the pilot."""
+"""Recording, checks, backup, seeds, human validation and test correction."""
 import gzip
 import json
 import tarfile
@@ -14,7 +14,7 @@ from analysis.pipeline import analyze_run
 from analysis.report import build_report
 from experiments import runner
 from experiments.backup import backup_run
-from mystery.config import RunConfig, expand_experiment, load_experiment
+from mystery.config import expand_experiment, load_experiment
 from mystery.provenance import snapshot_diff
 from tests.fakes import FakeTransport
 from tests.test_game import play
@@ -116,8 +116,8 @@ def test_backup_is_complete_and_never_creates_the_folder(make_config, tmp_path):
 
 
 # ── design ──────────────────────────────────────────────────────────────
-def test_no_two_games_of_smoke_pilot_and_final_share_a_seed():
-    runs = [r for name in ("smoke", "pilot", "final") for r in expand_experiment(load_experiment(f"configs/{name}.yaml"))]
+def test_no_two_games_of_pilot_and_final_share_a_seed():
+    runs = [r for name in ("pilot", "final") for r in expand_experiment(load_experiment(f"configs/{name}.yaml"))]
     assert len({r.run_seed for r in runs}) == len(runs)
     for r in runs:
         assert (r.llm.temperature, r.llm.top_k, r.llm.top_p, r.llm.min_p) == (0.7, 15, 0.9, 0.02)

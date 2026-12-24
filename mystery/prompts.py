@@ -65,7 +65,9 @@ def render(template: str, **values) -> str:
 
 
 def template_hashes() -> Dict[str, str]:
-    files = [*sorted(TEMPLATE_DIR.glob("*.md")), Path(__file__)]  # prompts.py itself also holds prompt text
+    # prompts.py also holds prompt text; record.py is the agents' memory, turn_policy.py decides who speaks
+    here = Path(__file__).parent
+    files = [*sorted(TEMPLATE_DIR.glob("*.md")), here / "prompts.py", here / "record.py", here / "turn_policy.py"]
     return {p.stem: hashlib.sha256(p.read_bytes()).hexdigest()[:12] for p in files}
 
 

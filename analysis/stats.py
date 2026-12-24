@@ -180,11 +180,6 @@ def wilcoxon_vs(xs: Sequence, mu: float) -> Dict:
     return {**describe(a), "mu": mu, "W": float(res.statistic), "p": float(res.pvalue)}
 
 
-def shannon(counts: Sequence[float]) -> float:
-    total = sum(counts)
-    return -sum((c / total) * math.log(c / total) for c in counts if c > 0) if total else 0.0
-
-
 def chi2_by_run_permutation(counts_by_run: List[Dict[str, int]], groups: List[str], categories: List[str],
                             reps: int = 5000, seed: int = 0) -> Dict:
     """Chi-square statistic on (category x group) totals; p-value from permuting the group

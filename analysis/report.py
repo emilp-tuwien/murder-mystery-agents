@@ -62,8 +62,7 @@ def check_versions(exp_dir: Path) -> None:
             continue
         m = json.loads((rd / "run_manifest.json").read_text(encoding="utf-8"))
         c = m["config"]
-        sig = {**{k: c.get(k) for k in ("prompt_version", "memory_version", "turn_policy_version", "max_rounds",
-                                       "conversations_per_round")},
+        sig = {**{k: c.get(k) for k in ("max_rounds", "conversations_per_round")},
                "model": c["llm"]["model"], "temperature": c["llm"]["temperature"],
                **{k: c["llm"].get(k) for k in ("top_k", "top_p", "min_p")},
                "model_file": (m.get("server_settings") or {}).get("model_path"),

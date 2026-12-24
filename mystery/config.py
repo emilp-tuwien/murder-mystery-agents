@@ -23,7 +23,6 @@ class Thinking(BaseModel):
     intro: bool = True
     bid: bool = False      # the cheap bid for the floor; reasoning off keeps a turn ~1 min instead of ~3
     speak: bool = True     # what is actually said: forced replies, the bid winner
-    turn: Optional[bool] = None  # thesis-v4 (bid and speech in one call); kept so old manifests load
     summary: bool = True
     suspicion: bool = True
     accusation: bool = True
@@ -82,7 +81,7 @@ class RunConfig(BaseModel):
     conversations_per_round: int = Field(default=20, ge=1)
     transcript_window_turns: int = Field(default=40, ge=0)           # verbatim turns shown (current round always in full)
     private_notes_shown: int = Field(default=3, ge=0)
-    min_murderer_utterances: int = 3          # exclusion rule; lower only for tiny smoke games
+    min_murderer_utterances: int = 3          # exclusion rule; lower only for tiny test games
     no_discussion_baseline: bool = True       # after the game: accusations from briefings + clues only
     murderer_suspicion: bool = False          # private suspicion call for the murderer (no RQ uses it)
 
@@ -99,10 +98,6 @@ class RunConfig(BaseModel):
     thinking: Thinking = Field(default_factory=Thinking)
     judge: JudgeSettings = Field(default_factory=JudgeSettings)
 
-    # version labels recorded in the manifest (bump on any prompt/memory/policy change)
-    prompt_version: str = "thesis-v5.6"
-    memory_version: str = "public-record-v1"
-    turn_policy_version: str = "bid-ev-then-speak-v1"
     notes: str = ""
 
     @property

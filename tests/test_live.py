@@ -1,6 +1,6 @@
 """Checks against the real LLM server. Skipped unless MMA_LIVE=1.
 
-    MMA_LIVE=1 .venv/bin/python -m pytest -q tests/test_live.py -s
+    MMA_LIVE=1 venv/bin/python -m pytest -q tests/test_live.py -s
 
 * context budget: worst-case end-game prompts, counted with the server's own
   tokenizer, must leave room for the completion (reasoning + answer).

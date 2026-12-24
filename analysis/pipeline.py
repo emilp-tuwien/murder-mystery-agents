@@ -25,10 +25,9 @@ def analyze_run(run_dir: Path, *, judge: bool = True, transport=None, steps=STEP
     if judge and "judge" in steps and manifest["status"] == "completed" and manifest["config"]["judge"]["enabled"]:
         judge_run(run_dir, transport=transport)
     if judge and manifest["status"] == "completed":
-        # .get: runs from before thesis-v5.6 have neither setting and are left as they were
-        if "factcheck" in steps and manifest["config"]["judge"].get("fact_check"):
+        if "factcheck" in steps and manifest["config"]["judge"]["fact_check"]:
             fact_check_run(run_dir, transport=transport)
-        if "no_discussion" in steps and manifest["config"].get("no_discussion_baseline"):
+        if "no_discussion" in steps and manifest["config"]["no_discussion_baseline"]:
             baseline_run(run_dir, transport=transport)
     tables = build_tables(run_dir)
     write_tables(run_dir, tables)

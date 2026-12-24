@@ -154,7 +154,7 @@ class Scenario:
         """Clues revealed when entering ``round_num``.
 
         Rounds 2..max_rounds-1 are discussion rounds; round ``max_rounds`` is the
-        accusation. If a run uses fewer rounds than the schedule (e.g. a smoke
+        accusation. If a run uses fewer rounds than the schedule (e.g. a short
         test), every clue scheduled later is revealed in the last discussion
         round, so all evidence is always debated before accusations.
         """

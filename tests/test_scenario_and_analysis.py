@@ -1,4 +1,4 @@
-"""thesis-v5.6: scenario corrections, no-discussion baseline, fact check, version checks."""
+"""Scenario corrections, no-discussion baseline, fact check, version checks."""
 import json
 
 import pytest
@@ -56,7 +56,7 @@ def test_baseline_has_clues_but_no_conversation(make_config, scenario):
 
 def test_fact_check_and_baseline_reach_metrics_and_report(make_config):
     for mode in ("passive_concealment", "active_deception"):
-        run_dir, cfg = play(make_config, murderer_behavior_mode=mode, condition_name=mode, experiment_name="v56")
+        run_dir, cfg = play(make_config, murderer_behavior_mode=mode, condition_name=mode, experiment_name="checks")
         m = analyze_run(run_dir, transport=FakeTransport(seed=1))
         rows = [json.loads(x) for x in (run_dir / "factcheck.jsonl").read_text().splitlines()]
         assert rows and all(r["speaker"] != "Tim Kane" for r in rows)
@@ -68,9 +68,15 @@ def test_fact_check_and_baseline_reach_metrics_and_report(make_config):
 
 
 def test_report_refuses_mixed_versions(make_config):
-    for rep, version in ((1, "a"), (2, "b")):
-        run_dir, cfg = play(make_config, replicate=rep, prompt_version=version, experiment_name="mix")
+    for rep in (1, 2):
+        run_dir, cfg = play(make_config, replicate=rep, experiment_name="mix")
         analyze_run(run_dir, transport=FakeTransport(seed=1))
+    build_report(cfg.experiment_dir())                                            # same game: fine
+    path = run_dir / "run_manifest.json"
+    manifest = json.loads(path.read_text())
+    assert {"speak", "prompts", "record", "turn_policy"} <= set(manifest["prompt_template_hashes"])
+    manifest["prompt_template_hashes"]["turn_policy"] = "edited"
+    path.write_text(json.dumps(manifest))
     with pytest.raises(ValueError, match="different game versions"):
         build_report(cfg.experiment_dir())
 

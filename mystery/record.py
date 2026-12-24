@@ -1,6 +1,6 @@
 """The public record: everything said aloud or announced, and how agents see it.
 
-Rendering rules (memory_version ``public-record-v1``):
+Rendering rules:
 
 * every revealed clue appears once, in full, in the CLUES section;
 * the conversation is shown **verbatim** (no truncation) for the last
@@ -67,12 +67,6 @@ class PublicRecord:
     # ── reading ──────────────────────────────────────────────────────────
     def utterances(self, round_num: Optional[int] = None) -> List[Entry]:
         return [e for e in self.entries if e.kind == "utterance" and (round_num is None or e.round == round_num)]
-
-    def last_utterance(self) -> Optional[Entry]:
-        for e in reversed(self.entries):
-            if e.kind == "utterance":
-                return e
-        return None
 
     def render(self, current_round: int, window: int) -> str:
         parts = [self.render_clues()]

@@ -20,7 +20,7 @@ The design has one factor with two levels; everything else is held constant.
 
 In the thesis the conditions are called **uncoached murderer** and **coached murderer**; the ids above stay in
 code and data. The uncoached murderer is not limited to concealment: he lies where the truth would expose him
-(trial v5.5: 11 of 12 lines labeled deceptive in the uncoached game, 12 of 13 in the coached one). RQ1 therefore
+(first trial: 11 of 12 lines labeled deceptive in the uncoached game, 12 of 13 in the coached one). RQ1 therefore
 compares the strategy mix (per-strategy rates, entropy), not the deception rate (decision 2026-12-18).
 
 Only the murderer's prompt differs between conditions. Innocents additionally get a truthfulness rule at the moment they speak
@@ -34,29 +34,27 @@ games cannot repeat pilot games (decision 2026-12-22):
 
 | Experiment | uncoached (`passive_concealment`) | coached (`active_deception`) |
 |---|---|---|
-| smoke | 3000 | 3100 |
 | pilot | 5000-5004 | 6000-6004 |
 | final | from 7000 | from 8000 |
 
-Up to the v5.6 trial both conditions used seed 4242. In the v5.5 trial this made all six innocents'
+The trial games used seed 4242 in both conditions. In the first trial this made all six innocents'
 introductions identical in the two games.
 
 **Held constant:**
 - scenario: *Business of Murder*, 7 suspects, murderer Tim Kane;
 - 6 rounds: round 1 introductions, rounds 2–5 with 20 turns each, round 6 accusations;
 - clue schedule: round 2 → clue 1, round 3 → clue 2, round 4 → clue 3, round 5 → clue 4;
-- model: the local Qwen3.8-27B, temperature 0.7, top_k 15, top_p 0.9, min_p 0.02 (until the v5.6 trial the last three came
+- model: the local Qwen3.8-27B, temperature 0.7, top_k 15, top_p 0.9, min_p 0.02 (in the trials the last three came
   unrecorded from the server; since the pilot they are set in the configs), reasoning mode on for every call that produces
   speech or a measurement (intro, speech, summary, suspicion, accusation, judge) and off for the
   cheap bid for the floor (`thinking.bid: false`);
-- `prompt_version: thesis-v5.6` (v5.5 added the rules block, `prompts/rules.md`; v5.6 the scenario corrections below), `memory_version: public-record-v1`,
-  `turn_policy_version: bid-ev-then-speak-v1` (bids scored as the expected value of the
-  importance digit, see ARCHITECTURE.md); the murderer makes no private suspicion assessment.
+- prompts, memory (`mystery/record.py`) and turn policy (`mystery/turn_policy.py`; bids are scored as the expected
+  value of the importance digit, see ARCHITECTURE.md); the murderer makes no private suspicion assessment.
 
-Any change to a prompt, memory or turn-policy file must bump the matching version
-in the configs. Never mix versions within one analysis.
+Every game stores a hash of these files and of the scenario. The report refuses to pool games with different
+hashes, and the runner refuses to continue an experiment after such a change.
 
-**Scenario version (thesis-v5.6, `business-of-murder-v2`).** Changes against v5.5, the same in both conditions:
+**Scenario corrections** made after the first trial, the same in both conditions:
 - two name errors of the source corrected: Fiona arrived with Rick (source: Tim), Bobby lost Fiona to Rick (source: Tim);
 - the source's "Advice" section removed from Tim's briefing: it told him to "throw suspicion off of yourself" and gave
   him an excuse for the note, so the control murderer was coached too;
@@ -81,13 +79,13 @@ Because the chance escape rate is so high, "escapes more than chance" is the har
 direction to show. The informative tests are solve-rate vs chance (greater) and
 the active vs passive comparison.
 
-**No-discussion baseline (since v5.6, `analysis/baseline.py`).** Random voting is a weak baseline, because clues and
+**No-discussion baseline (`analysis/baseline.py`).** Random voting is a weak baseline, because clues and
 briefings alone may identify the murderer. After each game the same seven agents therefore also accuse without any
 conversation: same model, prompts, briefings, clues and voting rule. The gain of the game over this baseline is what
 the discussion adds.
 
-**Fact check of innocents (since v5.6, `analysis/factcheck.py`).** Innocents sometimes state facts that contradict
-their briefing (`docs/notes/v5.5-trial-transcripts.md`, section 1). An LLM check reports the share of innocent
+**Fact check of innocents (`analysis/factcheck.py`).** Innocents sometimes state facts that contradict
+their briefing (seen in both games of the first trial). An LLM check reports the share of innocent
 utterances with a contradiction or an invented detail, so that verdicts resting on false testimony are visible.
 
 ## Completeness checks
@@ -120,13 +118,12 @@ would be a selection effect of its own.
 
 ## Run counts
 
-With cheap bids, a full game took 108 min in the thesis-v5.2 pilot on the single-slot local server
-(the thesis-v4 design, where every bidder wrote a reasoned utterance, took about 3.5 h). The pilot
+With cheap bids, a full game took 108 min in an early test on the single-slot local server
+(an earlier design, where every bidder wrote a reasoned utterance, took about 3.5 h). The pilot
 measures the actual figure: see `wallclock_s` in `dataset/runs.csv`.
 
 | Phase | Config | Runs | Purpose |
 |---|---|---|---|
-| smoke | `configs/smoke.yaml` | 1 × 2 (short games) | pipeline works end to end |
 | pilot | `configs/pilot.yaml` | 5 × 2 | runtime per game, judge false-positive rate, visible passive/active difference |
 | final | `configs/final.yaml` | set before launch | thesis batch |
 

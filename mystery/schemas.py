@@ -63,7 +63,7 @@ def _complete_utterance(cls, value: str) -> str:
     """Reject speech that stops mid-sentence, so ``LLMClient.structured`` asks again.
 
     An unescaped double quote inside the utterance closes the JSON string early: the
-    output is valid JSON but half a sentence (v5.5 trial: "... You also say the door
+    output is valid JSON but half a sentence (seen in a trial game: "... You also say the door
     might have been unlocked. But"). Empty speech is handled by the caller."""
     if value.strip() and not _SENTENCE_END.search(value):
         raise ValueError("utterance stops mid-sentence")

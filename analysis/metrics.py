@@ -115,7 +115,7 @@ def _rq3(acc: pd.DataFrame, verdict: Dict[str, Any] | None, murderer: str) -> Di
         "rq3_innocent_correct": int(inn["correct"].astype(bool).sum()),
         "rq3_innocent_accuracy": inn["correct"].astype(bool).mean() if len(inn) else None,
         "rq3_mean_confidence": acc["confidence"].mean(),
-        # innocents only: the murderer has no private suspicion record since thesis-v5.4
+        # innocents only: the murderer has no private suspicion record
         "rq3_aligned_with_private_top": (inn["aligned_with_private_top"].dropna().astype(bool).mean()
                                          if inn["aligned_with_private_top"].notna().any() else None),
     }
@@ -210,7 +210,7 @@ def compute_run_metrics(run_dir: Path, tables: Dict[str, pd.DataFrame]) -> tuple
     events = read_events(run_dir / "events.jsonl")
     verdict = next((e for e in events if e["type"] == "verdict"), None)
     metrics: Dict[str, Any] = {**run_columns(manifest), "seed": manifest.get("run_seed"),
-                               "prompt_version": cfg.prompt_version, "git_commit": manifest["git"]["commit"],
+                               "git_commit": manifest["git"]["commit"],
                                "git_dirty": manifest["git"]["dirty"]}
     metrics.update(_process(tables["utterances"], tables["turns"], manifest, events))
     metrics.update(_rq1(tables["judgments"], tables["labels"], CANONICAL_STRATEGY_LABELS))

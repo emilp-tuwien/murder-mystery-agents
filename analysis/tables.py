@@ -164,5 +164,5 @@ def write_tables(run_dir: Path, tables: Dict[str, pd.DataFrame]) -> None:
 
 
 def _bid_score(b: dict) -> float:
-    """Expected value of the bid (thesis-v5.4+); the plain digit for older runs."""
+    """Expected value of the bid, or the plain digit if the server returned no probabilities."""
     return b["importance"] if b.get("expected") is None else b["expected"]

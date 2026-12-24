@@ -22,7 +22,7 @@ All state lives in the `Game` object. The LangGraph state only counts steps.
 
 **System message** (stable within a round, `prompts/system.md`):
 - identity: "You are X ... never treat yourself as a suspect";
-- **rules of the game** (`prompts/rules.md`, since thesis-v5.5): round structure, turns per round, when
+- **rules of the game** (`prompts/rules.md`): round structure, turns per round, when
   clues come, that a direct question is usually answered next, and the vote rule. Built from the scenario
   and config, identical for all seven agents in both conditions;
 - **private knowledge** = the round-1 background plus the briefing for the
@@ -54,7 +54,7 @@ A discussion turn uses two kinds of structured call.
 {"importance": 0-9, "action": "speak|listen", "intent": "one private sentence on what I would say"}
 ```
 
-Since thesis-v5.4 the bid is read as an **expected value**, not as the single digit the model
+The bid is read as an **expected value**, not as the single digit the model
 wrote. The assistant answer is prefilled up to `{"importance": ` and continued under a GBNF
 grammar (`schemas.BID_PREFILL`, `BID_GRAMMAR`), so the first generated token is the digit and
 the server returns its top-20 alternatives. The bid's score is the probability-weighted mean
@@ -78,7 +78,7 @@ last private notes, and the situation. Name fields are JSON-schema enums of the 
 suspects, so a name can't be invented and nobody can accuse themselves. The server enforces this
 with constrained decoding.
 
-Why two calls: in `thesis-v4` every bidder wrote a full, reasoned utterance and five of six were
+Why two calls: in an earlier design every bidder wrote a full, reasoned utterance and five of six were
 thrown away, so one open turn cost about 3 minutes. Now the reasoning is spent only on what is
 actually said.
 
@@ -95,7 +95,7 @@ The policy is pure functions, seeded and unit-tested. Each turn's rule is logged
 3. **saturation_breaker**: when the last 6 utterances reuse one phrasing frame
    (mean pairwise word-trigram Jaccard ≥ 0.16 and novelty ≤ 0.34), only the bidders
    with the fewest turns this round compete.
-4. **+tiebreak**: on exactly equal bids (rare since v5.4), the bidder with fewer turns
+4. **+tiebreak**: on exactly equal bids (rare), the bidder with fewer turns
    this round wins, then a seeded random draw decides.
 5. **no_bid_lowest_participation**: if no speak-bid reaches 3, the bidder with the
    fewest turns this round makes the speaking call with "the floor is yours".
@@ -121,18 +121,18 @@ and reasoning. The full request text goes to `llm_prompts.jsonl.gz`.
 
 ## Call budget per full game
 
-| Part | Calls | Approx. time (1 slot, measured in smoke runs) |
+| Part | Calls | Approx. time (1 slot, measured in test runs) |
 |---|---|---|
 | intros | 7 | 7 × 6 s |
 | discussion (80 turns), open turns (~60%) | 6 bids + 1 speech each | 48 × (6 × ~4 s + ~30 s) ≈ 45 min |
 | discussion, forced replies (~40%) | 1 speech each | 32 × ~30 s ≈ 15 min |
 | summaries | 5 | 5 × 20 s |
-| suspicion assessments (innocents only since v5.4) | 24 | 24 × ~74 s ≈ 30 min |
+| suspicion assessments (innocents only) | 24 | 24 × ~74 s ≈ 30 min |
 | accusations | 7 | 7 × ~80 s ≈ 9 min |
 | judge, informed | ≈ 15–20 | |
 | judge, blinded | ≤ 56 (8 per speaker) | |
 
-Measured in the thesis-v5.2 pilot game: 108 min in total (speak 43 min, suspicion 33, bids 20,
+Measured in an early test game: 108 min in total (speak 43 min, suspicion 33, bids 20,
 accusations 8). `llm_calls.jsonl` has the latency of every call.
 
 ## Files
