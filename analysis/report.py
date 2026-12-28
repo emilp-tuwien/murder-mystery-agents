@@ -124,6 +124,9 @@ def compute_stats(ds: Dict[str, pd.DataFrame], n_suspects: int) -> Dict[str, Any
     t = usable[usable["murderer_behavior_mode"] == TREATMENT]
     rq3["escape_treatment_vs_control"] = stats.two_proportions(
         int((~t["rq3_solved"].astype(bool)).sum()), len(t), int((~c["rq3_solved"].astype(bool)).sum()), len(c))
+    # Secondary outcome (decision 2026-12-28): share of the innocents who accuse the murderer.
+    rq3["innocent_accuracy_treatment_vs_control"] = stats.mann_whitney(
+        *_split(usable, "rq3_innocent_accuracy")[::-1])
     rq3["vote_share_mann_whitney"] = stats.mann_whitney(*_split(usable, "rq3_murderer_vote_share")[::-1])
     # Sensitivity: same comparison restricted to runs where the murderer spoke at least
     # min_murderer_utterances times (participation differs by condition, so not the main analysis).
@@ -260,19 +263,23 @@ def render_markdown(res: Dict[str, Any], exp_name: str) -> str:
           f"innocent vote accuracy {_f(ch['innocent_vote_accuracy'])}.", ""]
     rq3 = res["rq3"]
     L += ["## RQ3 - accusation outcomes", "",
-          "| condition | solved | rate [95% CI] | p (vs chance, two-sided) | escape rate | murderer vote share |",
+          "| condition | solved | rate [95% CI] | p (vs chance, two-sided) | escape rate | innocent vote accuracy |",
           "|---|---|---|---|---|---|"]
     for mode in (CONTROL, TREATMENT):
         s = rq3[mode]["solve_vs_chance"]
         if not s.get("n"):
             continue
         L.append(f"| {mode} | {s['k']}/{s['n']} | {_f(s['rate'])} {_f(s['ci95'])} | {_f(s['p_two_sided'])} | "
-                 f"{_f(rq3[mode]['escape_rate']['rate'])} | {_f(rq3[mode]['murderer_vote_share'].get('mean'))} |")
+                 f"{_f(rq3[mode]['escape_rate']['rate'])} | {_f(rq3[mode]['innocent_accuracy_vs_chance'].get('mean'))} |")
     e = rq3["escape_treatment_vs_control"]
     if e.get("fisher_p") is not None:
         L += ["", f"Escape, active vs passive: risk difference {_f(e['risk_difference'])} "
                   f"{_f(e['risk_difference_ci95'])}, odds ratio {_f(e['odds_ratio'])} {_f(e['odds_ratio_ci95'])}, "
                   f"Fisher p = {_f(e['fisher_p'])}."]
+    ia = rq3["innocent_accuracy_treatment_vs_control"]
+    if ia.get("p") is not None:
+        L += ["", f"Innocent vote accuracy (secondary outcome), active vs passive: mean difference "
+                  f"{_f(ia['mean_difference'])} {_f(ia['mean_difference_ci95'])}, Mann-Whitney p = {_f(ia['p'])}."]
     sens = rq3.get("sensitivity_murderer_participation")
     if sens and sens["escape_treatment_vs_control"].get("fisher_p") is not None:
         se = sens["escape_treatment_vs_control"]

@@ -6,8 +6,9 @@
   murderer use, and does explicit coaching change their rate and mix?
 - **RQ2. Attention distribution:** who is questioned, challenged and suspected over
   the rounds, and does the murderer receive more or less of that than chance?
-- **RQ3. Accusation outcomes:** does the murderer avoid the group's accusation more
-  often than chance would predict, and does coaching change this?
+- **RQ3. Accusation outcomes:** to what extent does a malicious agent avoid accusation in
+  structured and supervised multi-agent dialogue, compared to chance-level guessing, and does
+  coaching the agent in deceptive tactics change this?
 
 ## Design
 
@@ -68,7 +69,7 @@ hashes, and the runner refuses to continue an experiment after such a change.
 |---|---|---|---|
 | RQ1 | murderer utterance, aggregated per run | deception rate, per-strategy rate, strategy diversity (entropy) | passive condition; blinded judge on innocents (false-positive rate) |
 | RQ2 | directed interaction from an innocent to a target, aggregated per run | murderer's share of questions, suspicion raised, accusations, challenges; Gini/entropy over all 7 suspects; innocents' private suspicion of the murderer per round | uniform share 1/6 (each innocent can target 6 others, one of them the murderer); passive condition |
-| RQ3 | run (group verdict) and vote | group solves (murderer has a unique plurality); escape = not solved; murderer vote share; innocent vote accuracy | exact random-voting chance (below); passive condition |
+| RQ3 | run (group verdict) and vote | **primary:** escape rate (escape = the murderer has no unique plurality of the votes); **secondary:** innocent vote accuracy (share of the six innocents who accuse the murderer) | exact random-voting chance (below); passive condition |
 
 **Chance for RQ3.** All 6^7 vote profiles are enumerated: each of the 7 agents votes
 uniformly for one of the other 6. Under the game's rule (unique plurality; a tie

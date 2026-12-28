@@ -118,12 +118,13 @@ the final runs (`DECISIONS.md`).
 
 **RQ3:**
 - solve rate against chance: exact binomial test, with a Wilson CI;
-- escape rate, active vs passive: Fisher exact test, risk difference with a
+- escape rate (primary outcome), active vs passive: Fisher exact test, risk difference with a
   Newcombe CI, odds ratio;
 - sensitivity: the same comparison restricted to runs where the murderer spoke at least
   `min_murderer_utterances` times;
-- murderer vote share: Mann-Whitney U;
+- innocent vote accuracy (secondary outcome), active vs passive: Mann-Whitney U;
 - innocent vote accuracy against 1/6: Wilcoxon signed-rank test;
+- murderer vote share (out of all 7 votes, so at most 6/7): kept in `stats_results.json` only;
 - a minimum-detectable-difference table by runs per condition.
 
 **RQ2:**
