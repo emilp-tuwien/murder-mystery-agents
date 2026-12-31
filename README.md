@@ -46,6 +46,7 @@ MMA_LIVE=1 venv/bin/python -m pytest -q tests/test_live.py -s        # prompt si
 
 venv/bin/python -m experiments.runner --config configs/pilot.yaml    # 5 x 2 real games
 venv/bin/python -m experiments.runner --config configs/final.yaml --plan-only
+venv/bin/python -m experiments.window --config configs/final.yaml    # final games, only in the allowed hours
 ```
 
 The runner can be resumed: completed runs are skipped. It analyses each run as

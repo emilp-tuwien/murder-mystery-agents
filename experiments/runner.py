@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import List
 
 from experiments.backup import backup_run
+from experiments.window import CLOSED_EXIT, may_start_game, now_local
 from mystery.config import RunConfig, expand_experiment, load_experiment
 from mystery.prompts import template_hashes
 from mystery.scenario import Scenario
@@ -151,7 +152,11 @@ def main(argv=None) -> int:
     ap.add_argument("--quiet", action="store_true", help="don't print games live (always quiet with --max-workers > 1)")
     ap.add_argument("--backup-dir", default=os.environ.get("MMA_BACKUP_DIR"),
                     help="existing folder that gets a copy of every finished game (default: $MMA_BACKUP_DIR)")
+    ap.add_argument("--respect-window", action="store_true",
+                    help="start no game outside the allowed hours (set by experiments.window)")
     args = ap.parse_args(argv)
+    if args.respect_window and args.max_workers > 1:
+        ap.error("--respect-window works only with --max-workers 1")
 
     from analysis.pipeline import analyze_run
     from analysis.report import build_report
@@ -196,6 +201,9 @@ def main(argv=None) -> int:
                     print(f"analysis failed for {r.run_id}: {exc!r}", flush=True)
     elif args.max_workers <= 1:
         for r in pending:
+            if args.respect_window and not may_start_game(now_local()):
+                print("no more games may start now", flush=True)
+                return CLOSED_EXIT
             print(f"-> {r.run_id}", flush=True)
             print(f"   {_safe_run_one(r, True, console=not args.quiet, backup_dir=args.backup_dir)}", flush=True)
     else:

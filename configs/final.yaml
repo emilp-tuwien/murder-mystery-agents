@@ -1,5 +1,5 @@
 # Final thesis batch. Same settings as pilot.yaml; only the replicate count differs.
-replicates: 50          # set from the pilot runtime + power table before launching
+replicates: 30          # decided 2026-12-31: the shared LLM server cannot be blocked for 100 games
 base:
   experiment_name: final
   conversations_per_round: 20  # scenario default: 6 rounds (1 intro, 2-5 discussion, 6 accusation)

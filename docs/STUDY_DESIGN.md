@@ -126,15 +126,16 @@ measures the actual figure: see `wallclock_s` in `dataset/runs.csv`.
 | Phase | Config | Runs | Purpose |
 |---|---|---|---|
 | pilot | `configs/pilot.yaml` | 5 × 2 | runtime per game, judge false-positive rate, visible passive/active difference |
-| final | `configs/final.yaml` | set before launch | thesis batch |
+| final | `configs/final.yaml` | 30 × 2 | thesis batch |
 
-Before the final batch, choose `replicates` from the pilot's escape rates and the
-minimum-detectable-effect table in `stats_report.md`. With 50 runs per condition,
-a difference of about 0.27 in escape rate is detectable at 80% power; with 24 per
-condition, about 0.36. The compute budget is a decision to make explicitly. The
-options are fewer runs, or more server slots (`llama-server --parallel N` plus
-`--max-workers N`).
-Whichever you choose, record it in the config.
+The number of final games was set to 30 per condition on 2026-12-31, before the first final game, because the shared
+LLM server cannot be blocked for 100 games. With the pilot's escape rate as the base, the table in the pilot's
+`stats_report.md` gives a detectable difference in escape rate of +0.30 / -0.35 at 80% power (50 per condition:
++0.25 / -0.28).
+
+`experiments/window.py` runs the batch only in the hours in which the server may be used: without limits until
+7 January 2027, 06:00 (Vienna time), then 20:00 to 06:00 on working days and all day on Saturday and Sunday. A game
+still running at 05:55 is interrupted and played again from the start with the same seed.
 
 ## Known limitations (state them in the thesis)
 
